@@ -4,6 +4,9 @@ namespace exam_system.Domain.Entities.Diplomas;
 
 public class Enrollment : BaseEntity
 {
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAt { get; set; }
+
     public Guid StudentId { get; set; }                        
     public Guid DiplomaId { get; set; }                        
     public DateTime EnrolledAt { get; set; }

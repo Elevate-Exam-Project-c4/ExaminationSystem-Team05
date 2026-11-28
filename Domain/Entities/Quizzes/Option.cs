@@ -4,7 +4,11 @@ namespace exam_system.Domain.Entities.Quizzes;
 
 public class Option : BaseEntity
 {
+   
+
     public string Text { get; set; } = string.Empty;           // non-blank
 
     public ICollection<QuestionOption> QuestionOptions { get; set; } = new List<QuestionOption>();
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAt { get; set; }
 }

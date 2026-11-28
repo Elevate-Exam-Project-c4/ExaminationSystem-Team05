@@ -7,6 +7,8 @@ namespace exam_system.Domain.Entities.Quizzes;
 
 public class Quiz : BaseEntity
 {
+   
+
     public Guid DiplomaId { get; set; }
     public string Title { get; set; } = string.Empty;          // max 200
     public string? Instructions { get; set; }
@@ -18,6 +20,8 @@ public class Quiz : BaseEntity
     public QuizStatus Status { get; set; } = QuizStatus.Draft;
     public DateTime? PublishedAt { get; set; }
 
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAt { get; set; }
     public Diploma Diploma { get; set; } = null!;
     public ICollection<QuizQuestion> QuizQuestions { get; set; } = new List<QuizQuestion>();
     public ICollection<QuizAttempt> Attempts { get; set; } = new List<QuizAttempt>();
