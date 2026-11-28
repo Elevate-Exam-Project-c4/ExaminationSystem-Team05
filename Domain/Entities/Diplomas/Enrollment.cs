@@ -1,0 +1,12 @@
+using exam_system.Domain.Common;
+
+namespace exam_system.Domain.Entities.Diplomas;
+
+public class Enrollment : BaseEntity
+{
+    public Guid StudentId { get; set; }                        
+    public Guid DiplomaId { get; set; }                        
+    public DateTime EnrolledAt { get; set; }
+
+    public Diploma Diploma { get; set; } = null!;
+}
