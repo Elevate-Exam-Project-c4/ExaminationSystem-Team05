@@ -1,4 +1,6 @@
 using exam_system.Domain.Entities.Identity;
+using exam_system.Features.Shared.Email;
+using exam_system.Features.Shared.OTP;
 using exam_system.Persistence.Context;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +26,14 @@ public static class DependencyInjection
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>();
+        
+        // register otp service
+        services.Configure<OtpSettings>(configuration.GetSection(OtpSettings.SectionName));
+        services.AddScoped<IOtpService, OtpService>();
+        
+        // register email service
+        services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
+        services.AddScoped<IEmailService, EmailService>();
         return services;
     }
 }
