@@ -1,11 +1,11 @@
 namespace exam_system.Domain.Entities.Quizzes;
 
-// Composite PK: (QuizId, QuestionId)
+
 public class QuizQuestion
 {
     public Guid QuizId { get; set; }
     public Guid QuestionId { get; set; }
-    public int OrderIndex { get; set; }                        // >= 0, unique per active quiz
+    public int OrderIndex { get; set; }                        
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

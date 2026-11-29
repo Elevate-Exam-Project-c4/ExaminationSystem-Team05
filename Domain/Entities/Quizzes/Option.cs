@@ -6,7 +6,7 @@ public class Option : BaseEntity
 {
    
 
-    public string Text { get; set; } = string.Empty;           // non-blank
+    public string Text { get; set; } = string.Empty;         
 
     public ICollection<QuestionOption> QuestionOptions { get; set; } = new List<QuestionOption>();
     public bool IsDeleted { get; set; }
