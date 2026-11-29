@@ -8,7 +8,12 @@ public class AttemptQuestionOptionConfiguration : IEntityTypeConfiguration<Attem
 {
     public void Configure(EntityTypeBuilder<AttemptQuestionOption> builder)
     {
-        builder.ToTable("AttemptQuestionOptions");
+        builder.ToTable("AttemptQuestionOptions", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_AttemptQuestionOptions_OrderIndex",
+                "[OrderIndex] >= 0");
+        });
         builder.HasKey(o => new { o.AttemptId, o.QuestionId, o.OptionId });
         builder.Property(o => o.Text).IsRequired();
         builder.HasIndex(o => new { o.AttemptId, o.QuestionId, o.OrderIndex }).IsUnique();
