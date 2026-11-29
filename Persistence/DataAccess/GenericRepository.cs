@@ -1,32 +1,34 @@
 using exam_system.Domain.Common;
 using exam_system.Persistence.Context;
+using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Persistence.DataAccess;
 
-public class GenericRepository<TEntity>(AppDbContext dbContext) : IGenericRepository<TEntity> where TEntity : BaseEntity
+public class GenericRepository<TEntity>(AppDbContext dbContext) 
+    : IGenericRepository<TEntity> where TEntity : BaseEntity
 {
-    public Task<TEntity?> GetByIdAsync(Guid id)
+    public async Task<TEntity?> GetByIdAsync(Guid id)
     {
-        throw new NotImplementedException();
+        return await dbContext.Set<TEntity>()
+            .FirstOrDefaultAsync(e => e.Id == id);
     }
 
     public IQueryable<TEntity> GetAll()
     {
-        throw new NotImplementedException();
+        return dbContext.Set<TEntity>().AsNoTracking();
     }
 
-    public Task AddAsync(TEntity entity)
+    public async Task AddAsync(TEntity entity)
     {
-        throw new NotImplementedException();
+        await dbContext.Set<TEntity>().AddAsync(entity);
     }
-
     public void Update(TEntity entity)
     {
-        throw new NotImplementedException();
+        dbContext.Set<TEntity>().Update(entity);
     }
 
     public void Delete(TEntity entity)
     {
-        throw new NotImplementedException();
+        dbContext.Set<TEntity>().Remove(entity);
     }
 }
