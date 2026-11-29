@@ -1,6 +1,6 @@
 using exam_system.Domain.Common;
 
-namespace exam_system.Persistence.DataAccess;
+namespace exam_system.Persistence.DataAccess.Abstraction;
 
 public interface IUnitOfWork
 {

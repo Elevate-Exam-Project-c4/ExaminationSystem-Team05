@@ -1,8 +1,9 @@
 using exam_system.Domain.Common;
 using exam_system.Persistence.Context;
+using exam_system.Persistence.DataAccess.Abstraction;
 using Microsoft.EntityFrameworkCore;
 
-namespace exam_system.Persistence.DataAccess;
+namespace exam_system.Persistence.DataAccess.Implementation;
 
 public class GenericRepository<TEntity>(AppDbContext dbContext) 
     : IGenericRepository<TEntity> where TEntity : BaseEntity

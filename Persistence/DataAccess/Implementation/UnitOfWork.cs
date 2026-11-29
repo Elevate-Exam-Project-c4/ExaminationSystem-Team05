@@ -1,7 +1,8 @@
 using exam_system.Domain.Common;
 using exam_system.Persistence.Context;
+using exam_system.Persistence.DataAccess.Abstraction;
 
-namespace exam_system.Persistence.DataAccess;
+namespace exam_system.Persistence.DataAccess.Implementation;
 
 public class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
 {

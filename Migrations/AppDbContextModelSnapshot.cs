@@ -258,7 +258,9 @@ namespace exam_system.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("CurrentQuestionIndex")
-                        .HasColumnType("int");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<DateTime>("Deadline")
                         .HasColumnType("datetime2");
@@ -272,7 +274,9 @@ namespace exam_system.Migrations
                         .HasDefaultValue(false);
 
                     b.Property<int>("NavigationVersion")
-                        .HasColumnType("int");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<decimal>("PassScoreSnapshot")
                         .HasPrecision(5, 2)
@@ -298,8 +302,10 @@ namespace exam_system.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("InProgress");
 
                     b.Property<Guid>("StudentId")
                         .HasColumnType("uniqueidentifier");
