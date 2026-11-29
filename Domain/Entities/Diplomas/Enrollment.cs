@@ -11,3 +11,12 @@ public class Enrollment : BaseEntity
     public DateTime EnrolledAt { get; set; }
     public Diploma Diploma { get; set; } = default!;
 }
+
+    public Guid StudentId { get; set; }
+    public Guid DiplomaId { get; set; }
+    public DateTime EnrolledAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; }
+
+    public Diploma Diploma { get; set; } = null!;
+}

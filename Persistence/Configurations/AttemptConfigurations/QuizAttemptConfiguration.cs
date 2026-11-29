@@ -10,11 +10,27 @@ public class QuizAttemptConfiguration : IEntityTypeConfiguration<QuizAttempt>
 {
     public void Configure(EntityTypeBuilder<QuizAttempt> builder)
     {
-        builder.ToTable("QuizAttempts");
+        builder.ToTable("QuizAttempts", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_QuizAttempts_Status",
+                "[Status] IN ('in_progress', 'submitted', 'timed_out')");
+            table.HasCheckConstraint(
+                "CK_QuizAttempts_Score",
+                "[Score] IS NULL OR ([Score] >= 0 AND [Score] <= 100)");
+            table.HasCheckConstraint(
+                "CK_QuizAttempts_PassScoreSnapshot",
+                "[PassScoreSnapshot] >= 0 AND [PassScoreSnapshot] <= 100");
+            table.HasCheckConstraint(
+                "CK_QuizAttempts_Deadline_After_StartTime",
+                "[Deadline] > [StartTime]");
+        });
         builder.HasKey(a => a.Id);
         builder.Property(a => a.IsDeleted).HasDefaultValue(false);
         builder.Property(a => a.Status)
-            .HasConversion<string>()
+            .HasConversion(
+                status => ToDatabaseStatus(status),
+                value => FromDatabaseStatus(value))
             .HasMaxLength(20)
             .HasDefaultValue(AttemptStatus.InProgress);
         builder.Property(a => a.QuizTitleSnapshot).IsRequired().HasMaxLength(200);
