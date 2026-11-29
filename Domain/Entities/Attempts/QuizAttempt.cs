@@ -6,6 +6,9 @@ namespace exam_system.Domain.Entities.Attempts;
 
 public class QuizAttempt : BaseEntity
 {
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAt { get; set; }
+
     public Guid StudentId { get; set; }                        // FK -> Users.Id
     public Guid QuizId { get; set; }
     public AttemptStatus Status { get; set; } = AttemptStatus.InProgress;

@@ -5,6 +5,9 @@ namespace exam_system.Domain.Entities.Diplomas;
 
 public class Diploma : BaseEntity
 {
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAt { get; set; }
+
     public string Title { get; set; } = string.Empty;          
     public string? Description { get; set; }                   
 
