@@ -22,7 +22,7 @@ public class QuizAttempt : BaseEntity
     public string QuizTitleSnapshot { get; set; } = string.Empty;
     public decimal PassScoreSnapshot { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; set; } ;
+    public DateTime UpdatedAt { get; set; } 
 
     public Quiz Quiz { get; set; } = null!;
     public ICollection<AttemptQuestion> Questions { get; set; } = new List<AttemptQuestion>();

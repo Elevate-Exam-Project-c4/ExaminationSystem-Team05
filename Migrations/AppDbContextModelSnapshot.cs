@@ -165,6 +165,9 @@ namespace exam_system.Migrations
                     b.Property<Guid>("AttemptId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool?>("IsCorrect")
                         .HasColumnType("bit");
 
@@ -173,6 +176,9 @@ namespace exam_system.Migrations
 
                     b.Property<Guid?>("SelectedOptionId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
@@ -213,7 +219,10 @@ namespace exam_system.Migrations
                     b.HasIndex("AttemptId", "OrderIndex")
                         .IsUnique();
 
-                    b.ToTable("AttemptQuestions", (string)null);
+                    b.ToTable("AttemptQuestions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AttemptQuestions_OrderIndex", "[OrderIndex] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("exam_system.Domain.Entities.Attempts.AttemptQuestionOption", b =>
@@ -248,7 +257,10 @@ namespace exam_system.Migrations
                     b.HasIndex("AttemptId", "QuestionId", "OrderIndex")
                         .IsUnique();
 
-                    b.ToTable("AttemptQuestionOptions", (string)null);
+                    b.ToTable("AttemptQuestionOptions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AttemptQuestionOptions_OrderIndex", "[OrderIndex] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("exam_system.Domain.Entities.Attempts.QuizAttempt", b =>
@@ -257,8 +269,13 @@ namespace exam_system.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("CurrentQuestionIndex")
-                        .HasColumnType("int");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<DateTime>("Deadline")
                         .HasColumnType("datetime2");
@@ -272,7 +289,9 @@ namespace exam_system.Migrations
                         .HasDefaultValue(false);
 
                     b.Property<int>("NavigationVersion")
-                        .HasColumnType("int");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<decimal>("PassScoreSnapshot")
                         .HasPrecision(5, 2)
@@ -298,13 +317,18 @@ namespace exam_system.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("in_progress");
 
                     b.Property<Guid>("StudentId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
@@ -321,7 +345,16 @@ namespace exam_system.Migrations
 
                     b.HasIndex("StudentId", "SubmittedAt");
 
-                    b.ToTable("QuizAttempts", (string)null);
+                    b.ToTable("QuizAttempts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_QuizAttempts_Deadline_After_StartTime", "[Deadline] > [StartTime]");
+
+                            t.HasCheckConstraint("CK_QuizAttempts_PassScoreSnapshot", "[PassScoreSnapshot] >= 0 AND [PassScoreSnapshot] <= 100");
+
+                            t.HasCheckConstraint("CK_QuizAttempts_Score", "[Score] IS NULL OR ([Score] >= 0 AND [Score] <= 100)");
+
+                            t.HasCheckConstraint("CK_QuizAttempts_Status", "[Status] IN ('in_progress', 'submitted', 'timed_out')");
+                        });
                 });
 
             modelBuilder.Entity("exam_system.Domain.Entities.Diplomas.Diploma", b =>
@@ -329,6 +362,9 @@ namespace exam_system.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
@@ -347,6 +383,9 @@ namespace exam_system.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
 
                     b.ToTable("Diplomas", (string)null);
@@ -357,6 +396,9 @@ namespace exam_system.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
@@ -374,6 +416,9 @@ namespace exam_system.Migrations
 
                     b.Property<Guid>("StudentId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
@@ -544,6 +589,9 @@ namespace exam_system.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
@@ -556,6 +604,9 @@ namespace exam_system.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
 
                     b.ToTable("Options", (string)null);
@@ -566,6 +617,9 @@ namespace exam_system.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
@@ -581,6 +635,9 @@ namespace exam_system.Migrations
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
@@ -635,6 +692,9 @@ namespace exam_system.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
@@ -681,6 +741,9 @@ namespace exam_system.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
