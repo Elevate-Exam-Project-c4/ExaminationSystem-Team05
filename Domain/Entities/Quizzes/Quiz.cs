@@ -10,13 +10,13 @@ public class Quiz : BaseEntity
    
 
     public Guid DiplomaId { get; set; }
-    public string Title { get; set; } = string.Empty;          // max 200
+    public string Title { get; set; } = string.Empty;          
     public string? Instructions { get; set; }
     public DateTime StartDate { get; set; }
-    public DateTime EndDate { get; set; }                      // > StartDate
-    public int DurationMinutes { get; set; }                   // > 0
-    public decimal PassScore { get; set; } = 60;               // 0-100, decimal(5,2)
-    public int? MaxAttempts { get; set; }                      // null = unlimited
+    public DateTime EndDate { get; set; }                      
+    public int DurationMinutes { get; set; }                   
+    public decimal PassScore { get; set; } = 60;               
+    public int? MaxAttempts { get; set; }                     
     public QuizStatus Status { get; set; } = QuizStatus.Draft;
     public DateTime? PublishedAt { get; set; }
 

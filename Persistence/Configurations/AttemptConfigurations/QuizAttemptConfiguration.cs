@@ -13,13 +13,17 @@ public class QuizAttemptConfiguration : IEntityTypeConfiguration<QuizAttempt>
         builder.ToTable("QuizAttempts");
         builder.HasKey(a => a.Id);
         builder.Property(a => a.IsDeleted).HasDefaultValue(false);
-        builder.Property(a => a.Status).HasConversion(
-            status => ToDatabaseStatus(status),
-            value => FromDatabaseStatus(value))
-            .HasMaxLength(20);
+        builder.Property(a => a.Status)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(AttemptStatus.InProgress);
         builder.Property(a => a.QuizTitleSnapshot).IsRequired().HasMaxLength(200);
         builder.Property(a => a.Score).HasPrecision(5, 2);
         builder.Property(a => a.PassScoreSnapshot).HasPrecision(5, 2);
+        builder.Property(a => a.NavigationVersion)
+            .HasDefaultValue(0);
+        builder.Property(a => a.CurrentQuestionIndex)
+            .HasDefaultValue(0);
         builder.HasIndex(a => a.StudentId).IsUnique()
             .HasFilter("[Status] = 'in_progress' AND [IsDeleted] = 0");
         builder.HasIndex(a => new { a.QuizId, a.Status });
