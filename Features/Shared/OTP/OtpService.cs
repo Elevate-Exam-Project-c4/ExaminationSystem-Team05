@@ -19,7 +19,7 @@ public class OtpService : IOtpService
     }
 
     public string GenerateCode()
-        => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString();
+        => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
 
     public string HashCode(string normalizedEmail, string code)
     {

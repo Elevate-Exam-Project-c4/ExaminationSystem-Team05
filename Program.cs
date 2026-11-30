@@ -1,5 +1,5 @@
 using System.Reflection;
-using exam_system;
+using exam_system.Persistence;
 using exam_system.Persistence.Context;
 using FluentValidation;
 using MediatR;
