@@ -9,8 +9,6 @@ public class Diploma : BaseEntity
     public DateTime? DeletedAt { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; set; }
     public ICollection<Enrollment> Enrollments { get; set; } = [];
     public ICollection<Quiz> Quizzes { get; set; } = [];
 }
