@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace exam_system.Migrations
 {
     /// <inheritdoc />
-    public partial class AddExaminationTables : Migration
+    public partial class AddDataBaseTables : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -19,7 +19,9 @@ namespace exam_system.Migrations
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     Title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true)
+                    Description = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -32,6 +34,8 @@ namespace exam_system.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Text = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
@@ -47,6 +51,8 @@ namespace exam_system.Migrations
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Text = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Explanation = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
@@ -64,7 +70,9 @@ namespace exam_system.Migrations
                     DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     StudentId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     DiplomaId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    EnrolledAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    EnrolledAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -98,6 +106,8 @@ namespace exam_system.Migrations
                     MaxAttempts = table.Column<int>(type: "int", nullable: true),
                     Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false, defaultValue: "draft"),
                     PublishedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
@@ -156,20 +166,26 @@ namespace exam_system.Migrations
                     DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     StudentId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     QuizId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false, defaultValue: "in_progress"),
                     StartTime = table.Column<DateTime>(type: "datetime2", nullable: false),
                     Deadline = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    NavigationVersion = table.Column<int>(type: "int", nullable: false),
-                    CurrentQuestionIndex = table.Column<int>(type: "int", nullable: false),
+                    NavigationVersion = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
+                    CurrentQuestionIndex = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
                     SubmittedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     Score = table.Column<decimal>(type: "decimal(5,2)", precision: 5, scale: 2, nullable: true),
                     Passed = table.Column<bool>(type: "bit", nullable: true),
                     QuizTitleSnapshot = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    PassScoreSnapshot = table.Column<decimal>(type: "decimal(5,2)", precision: 5, scale: 2, nullable: false)
+                    PassScoreSnapshot = table.Column<decimal>(type: "decimal(5,2)", precision: 5, scale: 2, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_QuizAttempts", x => x.Id);
+                    table.CheckConstraint("CK_QuizAttempts_Deadline_After_StartTime", "[Deadline] > [StartTime]");
+                    table.CheckConstraint("CK_QuizAttempts_PassScoreSnapshot", "[PassScoreSnapshot] >= 0 AND [PassScoreSnapshot] <= 100");
+                    table.CheckConstraint("CK_QuizAttempts_Score", "[Score] IS NULL OR ([Score] >= 0 AND [Score] <= 100)");
+                    table.CheckConstraint("CK_QuizAttempts_Status", "[Status] IN ('in_progress', 'submitted', 'timed_out')");
                     table.ForeignKey(
                         name: "FK_QuizAttempts_Quizzes_QuizId",
                         column: x => x.QuizId,
@@ -229,6 +245,7 @@ namespace exam_system.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_AttemptQuestions", x => new { x.AttemptId, x.QuestionId });
+                    table.CheckConstraint("CK_AttemptQuestions_OrderIndex", "[OrderIndex] >= 0");
                     table.ForeignKey(
                         name: "FK_AttemptQuestions_QuizAttempts_AttemptId",
                         column: x => x.AttemptId,
@@ -253,6 +270,7 @@ namespace exam_system.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_AttemptQuestionOptions", x => new { x.AttemptId, x.QuestionId, x.OptionId });
+                    table.CheckConstraint("CK_AttemptQuestionOptions_OrderIndex", "[OrderIndex] >= 0");
                     table.ForeignKey(
                         name: "FK_AttemptQuestionOptions_AttemptQuestions_AttemptId_QuestionId",
                         columns: x => new { x.AttemptId, x.QuestionId },
@@ -270,7 +288,9 @@ namespace exam_system.Migrations
                     QuestionId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     SelectedOptionId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     IsCorrect = table.Column<bool>(type: "bit", nullable: true),
-                    AnsweredAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    AnsweredAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
                 {
