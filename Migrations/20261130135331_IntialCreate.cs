@@ -1,4 +1,6 @@
 ﻿using System;
+using exam_system.Persistence.Context;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -6,6 +8,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace exam_system.Migrations
 {
     /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261130135331_IntialCreate")]
     public partial class IntialCreate : Migration
     {
         /// <inheritdoc />
