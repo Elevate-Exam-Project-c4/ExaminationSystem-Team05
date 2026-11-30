@@ -1,5 +1,7 @@
 using exam_system.Domain.Entities.Identity;
 using exam_system.Persistence.Context;
+using exam_system.Persistence.DataAccess.Abstraction;
+using exam_system.Persistence.DataAccess.Implementation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,6 +26,9 @@ public static class DependencyInjection
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>();
+
+        services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;
     }
 }
