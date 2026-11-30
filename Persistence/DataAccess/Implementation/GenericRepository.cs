@@ -23,6 +23,10 @@ public class GenericRepository<TEntity>(AppDbContext dbContext)
     {
         await dbContext.Set<TEntity>().AddAsync(entity);
     }
+    public void Add(TEntity entity)
+    {
+        dbContext.Set<TEntity>().Add(entity);
+    }
     public void Update(TEntity entity)
     {
         dbContext.Set<TEntity>().Update(entity);

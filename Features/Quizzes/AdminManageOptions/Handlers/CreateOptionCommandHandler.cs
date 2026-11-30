@@ -28,10 +28,11 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
             {
              Text = request.OptionText
             };
-        
-            await optionRepo.AddAsync(Option);
+            
+            optionRepo.Add(Option);
+            
             await unitOfWork.SaveChangesAsync(cancellationToken);
-            return RequestResponse<Guid>.Ok(data:Option.Id);
+            return RequestResponse<Guid>.Ok(data:Option.Id, statusCode: 201);
         }
     }
 }

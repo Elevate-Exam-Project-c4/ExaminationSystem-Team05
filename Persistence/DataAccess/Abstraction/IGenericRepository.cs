@@ -13,6 +13,7 @@ public interface IGenericRepository<TEntity> where TEntity : BaseEntity
 
     //3-Add
     Task AddAsync(TEntity entity);
+    void Add(TEntity entity);
     //4-Update
     void Update(TEntity entity);
     //4-Delete

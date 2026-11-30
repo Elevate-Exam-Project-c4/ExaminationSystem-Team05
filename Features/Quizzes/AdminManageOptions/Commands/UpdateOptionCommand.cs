@@ -4,6 +4,6 @@ using MediatR;
 
 namespace exam_system.Features.Quizzes.AdminManageOptions.Commands
 {
-    public record UpdateOptionCommand(Guid id) : IRequest<RequestResponse<OptionDto>>;
+    public record UpdateOptionCommand(Guid id,string OptionText) : IRequest<RequestResponse<OptionDto>>;
     
 }

@@ -10,7 +10,7 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
 {
     [ApiController]
     [Route("api/admin/options")]
-    [Authorize(Roles = "Admin")]
+    //[Authorize(Roles = "Admin")]
     public class AdminManageOptionsController(IMediator mediator):ControllerBase
     {
         
@@ -26,7 +26,7 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
                 return StatusCode(result.StatusCode, EndpointResponse<Guid>.
                     Fail(result.StatusCode, "Failed to Create Option", result.Errors));
             }
-            return StatusCode(201,EndpointResponse<Guid>.Ok(result.Data, result.StatusCode));
+            return StatusCode(result.StatusCode,EndpointResponse<Guid>.Ok(result.Data, result.StatusCode));
         }
 
 
@@ -48,6 +48,35 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
             return StatusCode(result.StatusCode, EndpointResponse<OptionViewModel>.Ok(OptionVm,result.StatusCode,"Success"));
         }
 
+        [HttpGet]
+        public async Task<ActionResult<EndpointResponse<PaginatedResult<OptionViewModel>>>> GetAllOptionsWithSearch
+            (string? SearchTerm=null,int PageNumber=1,int PageSize=20)
+        {
+            var result = await mediator.Send(new GetAllOptionsWithSearchQuery(SearchTerm, PageNumber, PageSize));
+            if (!result.Success)
+            {
+                return StatusCode(result.StatusCode, EndpointResponse<PaginatedResult<OptionViewModel>>.
+                    Fail(result.StatusCode, "Failed to Retrieve Options", result.Errors));
+            }
+            var page = result.Data!;
+
+            var items = page.Items
+                .Select(option => new OptionViewModel
+                {
+                    Id = option.Id,
+                    Text = option.Text
+                })
+                .ToList();
+
+            var responsePage = PaginatedResult<OptionViewModel>.Create(
+                items, page.TotalCount, page.PageNumber, page.PageSize);
+
+
+            return StatusCode(result.StatusCode, EndpointResponse<PaginatedResult<OptionViewModel>>.Ok(responsePage,result.StatusCode, "Success"));
+
+
+        }
+
         [HttpDelete("{id:guid}")]
         public async Task<ActionResult<EndpointResponse<bool>>> DeleteOption(Guid id)
         {
@@ -60,6 +89,24 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
             return StatusCode(
                 result.StatusCode,
                 EndpointResponse.Ok(result.StatusCode, "Option deleted successfully"));
+
+        }
+        [HttpPut("{id:guid}")]
+        public async Task<ActionResult<EndpointResponse<OptionViewModel>>> UpdateOption([FromRoute] Guid id,
+            [FromBody] UpdateOptionRequest request)
+        {
+            var result = await mediator.Send(new UpdateOptionCommand(id, request.OptionText));
+            if(!result.Success)
+            {
+                return StatusCode(result.StatusCode, EndpointResponse<OptionViewModel>.
+                   Fail(result.StatusCode, "Failed to Update Option", result.Errors));
+            }
+            var OptionVm = new OptionViewModel
+            {
+                Id = result.Data.Id,
+                Text = result.Data.Text
+            };
+            return StatusCode(result.StatusCode, EndpointResponse<OptionViewModel>.Ok(OptionVm, result.StatusCode, "Option Updated Successfully"));
 
         }
     }
