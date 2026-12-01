@@ -1,0 +1,11 @@
+﻿namespace exam_system.Features.Quizzes.AdminManageQuestions.DTO
+{
+    public class QuestionDto
+    {
+        public Guid Id { get; set; }
+        public string Text { get; set; } = string.Empty;
+        public string? Explanation { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime UpdatedAt { get; set; }
+    }
+}
