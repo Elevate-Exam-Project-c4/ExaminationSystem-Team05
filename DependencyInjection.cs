@@ -1,17 +1,11 @@
 using exam_system.Common.Behaviors;
-<<<<<<< HEAD
 using exam_system.Common.Security;
-=======
->>>>>>> origin/master
 using exam_system.Domain.Entities.Identity;
 using exam_system.Features.Shared.Email;
 using exam_system.Features.Shared.OTP;
 using exam_system.Persistence.Context;
-<<<<<<< HEAD
 using exam_system.Persistence.DataAccess.Abstraction;
 using exam_system.Persistence.DataAccess.Implementation;
-=======
->>>>>>> origin/master
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +31,6 @@ public static class DependencyInjection
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>();
-<<<<<<< HEAD
 
         // register otp service
         services.Configure<OtpSettings>(configuration.GetSection(OtpSettings.SectionName));
@@ -51,11 +44,8 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
-=======
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
->>>>>>> origin/master
         return services;
     }
 }
