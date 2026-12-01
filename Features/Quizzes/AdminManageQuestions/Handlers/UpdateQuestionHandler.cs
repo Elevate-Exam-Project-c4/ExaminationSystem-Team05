@@ -1,12 +1,14 @@
-﻿using exam_system.Common.Exceptions;
+﻿// UpdateQuestionHandler.cs
+using exam_system.Common.Exceptions;
 using exam_system.Features.Quizzes.AdminManageQuestions.Commands;
+using exam_system.Features.Shared;
 using exam_system.Persistence.Context;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
-    public class UpdateQuestionHandler : IRequestHandler<UpdateQuestion, Guid>
+    public class UpdateQuestionHandler : IRequestHandler<UpdateQuestion, RequestResponse>
     {
         private readonly AppDbContext _context;
 
@@ -15,22 +17,21 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
             _context = context;
         }
 
-        public async Task<Guid> Handle(UpdateQuestion request, CancellationToken cancellationToken)
+        public async Task<RequestResponse> Handle(UpdateQuestion request, CancellationToken cancellationToken)
         {
-            var time = DateTime.UtcNow;
-            var question = await _context.Questions.FirstOrDefaultAsync(q => q.Id == request.QuestionId && !q.IsDeleted, cancellationToken);
-            if (question == null)
-            {
+            var question = await _context.Questions
+                .FirstOrDefaultAsync(q => q.Id == request.QuestionId && !q.IsDeleted, cancellationToken);
+
+            if (question is null)
                 throw new NotFoundException($"Question with ID {request.QuestionId} not found.");
-            }
+
             question.Text = request.Text;
             question.Explanation = request.Explanation;
-            question.UpdatedAt = time;
+            question.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            return question.Id;
-
+            return RequestResponse.Ok();
         }
     }
 }

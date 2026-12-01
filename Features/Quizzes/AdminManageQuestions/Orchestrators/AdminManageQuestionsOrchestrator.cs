@@ -1,6 +1,7 @@
 ﻿using exam_system.Features.Quizzes.AdminManageQuestions.Commands;
 using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
+using exam_system.Features.Shared;
 using MediatR;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Orchestrators
@@ -15,7 +16,7 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Orchestrators
         }
 
         // 1. Create
-        public async Task<Guid> CreateQuestionAsync(CreateQuestionDto dto, CancellationToken cancellationToken = default)
+        public async Task<RequestResponse<Guid>> CreateQuestionAsync(CreateQuestionDto dto, CancellationToken cancellationToken)
         {
             var command = new CreateQuestion
             {
@@ -26,7 +27,7 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Orchestrators
         }
 
         // 2. Update
-        public async Task<Guid> UpdateQuestionAsync(Guid questionId, UpdateQuestionDto dto, CancellationToken cancellationToken = default)
+        public async Task<RequestResponse> UpdateQuestionAsync(Guid questionId, UpdateQuestionDto dto, CancellationToken cancellationToken = default)
         {
             var command = new UpdateQuestion
             {
@@ -38,9 +39,12 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Orchestrators
         }
 
         // 3. Delete
-        public async Task<Guid> DeleteQuestionAsync(Guid questionId, CancellationToken cancellationToken = default)
+        public async Task<RequestResponse> DeleteQuestionAsync(Guid questionId, CancellationToken cancellationToken = default)
         {
-            var command = new DeleteQuestion(questionId);
+            var command = new DeleteQuestion
+            {
+                QuestionId = questionId
+            };
             return await _mediator.Send(command, cancellationToken);
         }
 

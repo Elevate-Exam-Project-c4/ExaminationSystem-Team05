@@ -1,6 +1,6 @@
 ﻿using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
 using exam_system.Features.Quizzes.AdminManageQuestions.Orchestrators;
-using Microsoft.AspNetCore.Http;
+using exam_system.Features.Shared;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
@@ -18,12 +18,18 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
 
         // 1. Create: Question/api/AdminManageQuestions
         [HttpPost]
-        public async Task<ActionResult<Guid>> CreateQuestion(
-            [FromBody] CreateQuestionDto dto,
-            CancellationToken cancellationToken)
+        public async Task<ActionResult> CreateQuestion(
+             [FromBody] CreateQuestionDto dto,
+             CancellationToken cancellationToken)
         {
-            var id = await _orchestrator.CreateQuestionAsync(dto, cancellationToken);
-            return CreatedAtAction(nameof(GetQuestion), new { id }, id);
+            RequestResponse<Guid> response = await _orchestrator.CreateQuestionAsync(dto, cancellationToken);
+
+            if (!response.Success)
+            {
+                return StatusCode(response.StatusCode, response);
+            }
+
+            return CreatedAtAction(nameof(GetQuestion), new { id = response.Data }, response.Data);
         }
 
         // 2. Update: Question /api/AdminManageQuestions/{id}

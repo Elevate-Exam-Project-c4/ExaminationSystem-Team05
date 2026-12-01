@@ -1,12 +1,13 @@
 ﻿using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageQuestions.Commands;
+using exam_system.Features.Shared;
 using exam_system.Persistence.Context;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
-    public class CreateQuestionHandler : IRequestHandler<CreateQuestion, Guid>
+    public class CreateQuestionHandler : IRequestHandler<CreateQuestion, RequestResponse<Guid>>
     {
         private readonly AppDbContext _context;
 
@@ -14,9 +15,11 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
         {
             _context = context;
         }
-        public async Task<Guid> Handle(CreateQuestion request, CancellationToken cancellationToken)
+
+        public async Task<RequestResponse<Guid>> Handle(CreateQuestion request, CancellationToken cancellationToken)
         {
             var time = DateTime.UtcNow;
+
             var question = new Question
             {
                 Id = Guid.NewGuid(),
@@ -26,11 +29,13 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                 UpdatedAt = time,
                 IsDeleted = false
             };
+
             _context.Questions.Add(question);
             await _context.SaveChangesAsync(cancellationToken);
 
-            return question.Id;
-
+            return RequestResponse<Guid>.Ok(question.Id, 201);
         }
+
     }
 }
+
