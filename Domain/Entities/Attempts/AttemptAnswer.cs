@@ -9,8 +9,6 @@ public class AttemptAnswer : BaseEntity
     public Guid? SelectedOptionId { get; set; }
     public bool? IsCorrect { get; set; }
     public DateTime AnsweredAt { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; set; } 
 
     public QuizAttempt Attempt { get; set; } = null!;
     public AttemptQuestion AttemptQuestion { get; set; } = null!;
