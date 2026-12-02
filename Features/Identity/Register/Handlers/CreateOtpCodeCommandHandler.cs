@@ -8,13 +8,14 @@ using Microsoft.EntityFrameworkCore;
 namespace exam_system.Features.Identity.Register.Handlers;
 
 public class CreateOtpCodeCommandHandler(
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IGenericRepository<OtpCode> otpRepository)
     : IRequestHandler<CreateOtpCodeCommand, RequestResponse>
 {
     public async Task<RequestResponse> Handle(CreateOtpCodeCommand request, CancellationToken ct)
     {
         // Invalidate any older unused code for this email (only the latest is valid)
-        var oldCodes = await unitOfWork.GetRepository<OtpCode>().GetAll()
+        var oldCodes = await otpRepository.GetAll()
             .Where(o => o.Email == request.NormalizedEmail && !o.IsUsed && !o.IsDeleted)
             .ToListAsync(ct);
 
@@ -22,13 +23,15 @@ public class CreateOtpCodeCommandHandler(
         {
             old.IsUsed = true;
             old.UpdatedAt = DateTime.UtcNow;
-            unitOfWork.GetRepository<OtpCode>().Update(old);
+            otpRepository.Update(old);
         }
 
+  
         if (oldCodes.Count > 0)
             await unitOfWork.SaveChangesAsync(ct);
-        // Add the new code (hash only, never the plain code)
-        await unitOfWork.GetRepository<OtpCode>().AddAsync(new OtpCode
+
+        // Add the new code (hash only)
+        await otpRepository.AddAsync(new OtpCode
         {
             Email = request.NormalizedEmail,
             CodeHash = request.CodeHash,
@@ -36,8 +39,9 @@ public class CreateOtpCodeCommandHandler(
             IsUsed = false,
             AttemptCount = 0,
             IsResend = request.IsResend
-        });
+        }, ct);
 
+        await unitOfWork.SaveChangesAsync(ct);
 
         return RequestResponse.Ok(201);
     }

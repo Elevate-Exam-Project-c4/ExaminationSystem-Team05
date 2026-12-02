@@ -1,13 +1,10 @@
 using exam_system.Common.Behaviors;
 using exam_system.Common.Security;
 using exam_system.Domain.Entities.Identity;
-<<<<<<< HEAD
 using exam_system.Features.Shared.Email;
 using exam_system.Features.Shared.OTP;
-=======
 using exam_system.Features.Shared.RefreshTokenService;
 using exam_system.Features.Shared.Token;
->>>>>>> origin/master
 using exam_system.Persistence.Context;
 using exam_system.Persistence.DataAccess.Abstraction;
 using exam_system.Persistence.DataAccess.Implementation;
@@ -31,33 +28,30 @@ public static class DependencyInjection
             options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
 
         services.AddIdentityCore<ApplicationUser>(options =>
-<<<<<<< HEAD
             {
                 options.Password.RequiredLength = PasswordRules.MinLength;
                 options.Password.RequireDigit = false;
                 options.Password.RequireLowercase = false;
                 options.Password.RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
-=======
-        {
-            options.Password.RequiredLength = 12;
-            options.Password.RequireDigit = false;
-            options.Password.RequireLowercase = false;
-            options.Password.RequireUppercase = false;
-            options.Password.RequireNonAlphanumeric = false;
->>>>>>> origin/master
+                {
+                    options.Password.RequiredLength = 12;
+                    options.Password.RequireDigit = false;
+                    options.Password.RequireLowercase = false;
+                    options.Password.RequireUppercase = false;
+                    options.Password.RequireNonAlphanumeric = false;
 
-            options.User.RequireUniqueEmail = true;
+                    options.User.RequireUniqueEmail = true;
 
-            // lockout: 5 consecutive failures -> locked for 15 minutes
-            options.Lockout.AllowedForNewUsers = true;
-            options.Lockout.MaxFailedAccessAttempts = 5;
-            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-        })
-            .AddRoles<IdentityRole<Guid>>()
+                    // lockout: 5 consecutive failures -> locked for 15 minutes
+                    options.Lockout.AllowedForNewUsers = true;
+                    options.Lockout.MaxFailedAccessAttempts = 5;
+                    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                }
+            }).AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>();
 
-<<<<<<< HEAD
+
         // register otp service
         services.Configure<OtpSettings>(configuration.GetSection(OtpSettings.SectionName));
         services.AddScoped<IOtpService, OtpService>();
@@ -69,10 +63,9 @@ public static class DependencyInjection
         // register uow
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-=======
->>>>>>> origin/master
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
+
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));

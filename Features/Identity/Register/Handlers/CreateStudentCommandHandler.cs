@@ -6,6 +6,7 @@ using exam_system.Features.Shared;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 
 namespace exam_system.Features.Identity.Register.Handlers;
 
@@ -30,7 +31,7 @@ public class CreateStudentCommandHandler(UserManager<ApplicationUser> userManage
             // the password is hashed by Identity here
             created = await userManager.CreateAsync(user, request.Password);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (IsDuplicateEmailViolation(ex))
         {
             // two simultaneous registrations: the unique index rejected the second one
             return DuplicateEmail();
@@ -64,4 +65,9 @@ public class CreateStudentCommandHandler(UserManager<ApplicationUser> userManage
         {
             ["Email"] = ["Email already registered"]
         });
+
+    private static bool IsDuplicateEmailViolation(DbUpdateException ex)
+    => ex.InnerException is SqlException { Number: 2601 or 2627 } sql
+       && (sql.Message.Contains("EmailIndex", StringComparison.OrdinalIgnoreCase)
+           || sql.Message.Contains("UserNameIndex", StringComparison.OrdinalIgnoreCase));
 }
