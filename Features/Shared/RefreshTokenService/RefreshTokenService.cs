@@ -8,21 +8,21 @@ using System.Text;
 
 namespace exam_system.Features.Shared.RefreshTokenService
 {
-    public class RefreshTokenService(IUnitOfWork unitOfWork, IOptions<JwtSettings> settings) : IRefreshTokenService
+    public class RefreshTokenService(IGenericRepository<RefreshToken> refreshTokens, IOptions<JwtSettings> settings) : IRefreshTokenService
     {
-        public async Task<RefreshTokenResult> CreateAsync(Guid userId)
+        public async Task<RefreshTokenResult> CreateAsync(Guid userId, CancellationToken ct = default)
         {
             var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
             var expiresAt = DateTime.UtcNow.AddDays(settings.Value.RefreshTokenDays);
 
-            await unitOfWork.GetRepository<RefreshToken>().AddAsync(new RefreshToken
+            await refreshTokens.AddAsync(new RefreshToken
             {
                 UserId = userId,
                 TokenHash = Hash(rawToken),
                 ExpiresAt = expiresAt
-            });
+            }, ct);
 
-         
+
             return new RefreshTokenResult(rawToken, expiresAt);
         }
 

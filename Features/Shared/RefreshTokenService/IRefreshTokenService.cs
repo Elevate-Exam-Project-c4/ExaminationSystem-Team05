@@ -4,6 +4,6 @@ namespace exam_system.Features.Shared.RefreshTokenService
 {
     public interface IRefreshTokenService
     {
-        Task<RefreshTokenResult> CreateAsync(Guid userId);
+        Task<RefreshTokenResult> CreateAsync(Guid userId, CancellationToken ct = default);
     }
 }

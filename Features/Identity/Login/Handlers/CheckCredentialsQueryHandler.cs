@@ -19,6 +19,11 @@ public class CheckCredentialsQueryHandler(UserManager<ApplicationUser> userManag
         var isLocked = user.LockoutEnd is not null && user.LockoutEnd > DateTimeOffset.UtcNow;
         var passwordValid = await userManager.CheckPasswordAsync(user, request.Password);
 
-        return RequestResponse<CredentialCheckResult>.Ok(new(user.Id, passwordValid, isLocked));
+        // return the security stamp only if the password is valid,
+        // otherwise return null to avoid exposing it
+        var verifiedStamp = passwordValid ? (user.SecurityStamp ?? string.Empty) : null;
+
+        return RequestResponse<CredentialCheckResult>.Ok(
+            new(user.Id, passwordValid, isLocked, verifiedStamp));
     }
 }
