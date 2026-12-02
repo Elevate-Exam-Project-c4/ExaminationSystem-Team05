@@ -27,6 +27,45 @@ not register a DbContext, access a database, create an admin or seed data. The
 are empty shells. Enums and entity definitions are left to the team.
 There are no implemented API endpoints.
 
+## Configuration
+
+### Database
+Set `ConnectionStrings:DefaultConnection` for your own development SQL Server
+(user-secrets or environment variable `ConnectionStrings__DefaultConnection`).
+Never commit real credentials.
+
+### JWT (required)
+The signing key is **not** committed. Without a valid `Jwt` configuration the
+application refuses to start (validated on startup).
+
+| Setting | Rule | Development value |
+|---|---|---|
+| `Jwt:Key` | required, at least 32 bytes (HS256), secret | set via user-secrets |
+| `Jwt:Issuer` | required | in `appsettings.Development.json` |
+| `Jwt:Audience` | required | in `appsettings.Development.json` |
+| `Jwt:AccessTokenMinutes` | greater than 0 | 15 |
+| `Jwt:RefreshTokenDays` | greater than 0 | 7 |
+
+Local development (run from the folder that contains `exam system.csproj`):
+
+```
+dotnet user-secrets set "Jwt:Key" "<a-long-random-secret-of-at-least-32-characters>"
+```
+
+Production: provide everything through environment variables, because
+`appsettings.json` does not define the `Jwt` section:
+
+```
+Jwt__Key
+Jwt__Issuer
+Jwt__Audience
+Jwt__AccessTokenMinutes
+Jwt__RefreshTokenDays
+```
+
+Use a different key for every environment, and rotate it if it is ever exposed
+(removing it from the latest commit does not remove it from Git history).
+
 ## Folder conventions
 
 ```

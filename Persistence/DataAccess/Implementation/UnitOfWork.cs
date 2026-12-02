@@ -8,7 +8,7 @@ namespace exam_system.Persistence.DataAccess.Implementation;
 
 public class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
 {
-    
+
     private readonly Dictionary<Type, object> _repositories = [];
     public IGenericRepository<TEntity> GetRepository<TEntity>() where TEntity : BaseEntity
     {
@@ -21,9 +21,11 @@ public class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
         _repositories[entityType] = newRepo;
         return newRepo;
     }
-    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) 
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
        => dbContext.SaveChangesAsync(cancellationToken);
-    
+
+    public void ClearChangeTracker() => dbContext.ChangeTracker.Clear();
+
     public async Task<TResponse> ExecuteInTransactionAsync<TResponse>(
         Func<Task<TResponse>> operation, CancellationToken ct = default)
         where TResponse : RequestResponse
