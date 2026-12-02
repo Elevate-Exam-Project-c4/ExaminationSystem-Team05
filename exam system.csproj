@@ -33,7 +33,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Features\Quizzes\AdminConfigureQuizQuestions\DTO\" />
     <Folder Include="Migrations\" />
     <Folder Include="Persistence\DataAccess\" />
   </ItemGroup>

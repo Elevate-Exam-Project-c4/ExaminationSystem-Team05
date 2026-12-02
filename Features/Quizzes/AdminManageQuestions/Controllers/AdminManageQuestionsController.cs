@@ -1,28 +1,24 @@
-﻿using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
-using exam_system.Features.Quizzes.AdminManageQuestions.Orchestrators;
+﻿using exam_system.Features.Quizzes.AdminManageQuestions.Commands;
+using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
+using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
 using exam_system.Features.Shared;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
 {
-    [Route("api/[controller]")]
+    // [Authorize(Roles = "Admin")]
     [ApiController]
-    public class AdminManageQuestionsController : ControllerBase
+    [Route("api/admin/questions")]
+    public class AdminManageQuestionsController (IMediator mediator) : ControllerBase
     {
-        private readonly AdminManageQuestionsOrchestrator _orchestrator;
-
-        public AdminManageQuestionsController(AdminManageQuestionsOrchestrator orchestrator)
-        {
-            _orchestrator = orchestrator;
-        }
-
         // 1. Create: Question/api/AdminManageQuestions
         [HttpPost]
-        public async Task<ActionResult> CreateQuestion(
+        public async Task<IActionResult>CreateQuestion(
              [FromBody] CreateQuestionDto dto,
              CancellationToken cancellationToken)
         {
-            RequestResponse<Guid> response = await _orchestrator.CreateQuestionAsync(dto, cancellationToken);
+            var  response = await mediator.Send(new CreateQuestion { Text = dto.Text, Explanation = dto.Explanation }, cancellationToken);
 
             if (!response.Success)
             {
@@ -34,43 +30,35 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
 
         // 2. Update: Question /api/AdminManageQuestions/{id}
         [HttpPut("{id:guid}")]
-        public async Task<ActionResult<Guid>> UpdateQuestion(
-            [FromRoute] Guid id,
-            [FromBody] UpdateQuestionDto dto,
+        public async Task<IActionResult>UpdateQuestion(
+             Guid id, [FromBody] UpdateQuestionDto dto ,
             CancellationToken cancellationToken)
         {
-            var resultId = await _orchestrator.UpdateQuestionAsync(id, dto, cancellationToken);
-            return Ok(resultId);
+            var response = await mediator.Send(new UpdateQuestion { QuestionId = id, Text = dto.Text, Explanation = dto.Explanation }, cancellationToken);
+            return StatusCode(response.StatusCode, response);
         }
 
         // 3. Delete: Question /api/AdminManageQuestions/{id}
         [HttpDelete("{id:guid}")]
-        public async Task<ActionResult<Guid>> DeleteQuestion(
-            [FromRoute] Guid id,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult>DeleteQuestion(Guid id,CancellationToken cancellationToken)
         {
-            var resultId = await _orchestrator.DeleteQuestionAsync(id, cancellationToken);
-            return Ok(resultId);
+            var response = await mediator.Send(new DeleteQuestion { QuestionId = id }, cancellationToken);
+            return StatusCode(response.StatusCode, response);
         }
 
         // 4. Search: Question text /api/AdminManageQuestions?search=...
         [HttpGet]
-        public async Task<ActionResult<List<QuestionDto>>> SearchQuestions(
-            [FromQuery] string? search,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult>SearchQuestions(
+            [FromQuery] string? search,CancellationToken cancellationToken)
         {
-            var result = await _orchestrator.SearchQuestionsAsync(search, cancellationToken);
-            return Ok(result);
+            return Ok(await mediator.Send(new SearchQuestions(search), cancellationToken));
         }
 
         // 5. Search by QuestionID /api/AdminManageQuestions/{id:guid}
         [HttpGet("{id:guid}")]
-        public async Task<ActionResult<QuestionDto>> GetQuestion(
-            [FromRoute] Guid id,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> GetQuestion(Guid id,CancellationToken cancellationToken)
         {
-            var result = await _orchestrator.GetQuestionAsync(id, cancellationToken);
-            return Ok(result);
+            return Ok(await mediator.Send(new GetQuestion(id), cancellationToken));
         }
     }
 }
