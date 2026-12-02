@@ -5,13 +5,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Persistence.DataAccess.Implementation;
 
-public class GenericRepository<TEntity>(AppDbContext dbContext) 
+public class GenericRepository<TEntity>(AppDbContext dbContext)
     : IGenericRepository<TEntity> where TEntity : BaseEntity
 {
-    public async Task<TEntity?> GetByIdAsync(Guid id)
+    public async Task<TEntity?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         return await dbContext.Set<TEntity>()
-            .FirstOrDefaultAsync(e => e.Id == id);
+            .FirstOrDefaultAsync(e => e.Id == id, ct);
     }
 
     public IQueryable<TEntity> GetAll()
@@ -19,13 +19,9 @@ public class GenericRepository<TEntity>(AppDbContext dbContext)
         return dbContext.Set<TEntity>().AsNoTracking();
     }
 
-    public async Task AddAsync(TEntity entity)
+    public async Task AddAsync(TEntity entity, CancellationToken ct = default)
     {
-        await dbContext.Set<TEntity>().AddAsync(entity);
-    }
-    public void Add(TEntity entity)
-    {
-        dbContext.Set<TEntity>().Add(entity);
+        await dbContext.Set<TEntity>().AddAsync(entity, ct);
     }
     public void Update(TEntity entity)
     {
