@@ -6,11 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace exam_system.Migrations
 {
     /// <inheritdoc />
-<<<<<<<< HEAD:Migrations/20261130201413_test.cs
-    public partial class test : Migration
-========
     public partial class InitialCreate : Migration
->>>>>>>> master:Migrations/20261201134615_InitialCreate.cs
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
