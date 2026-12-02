@@ -1,4 +1,4 @@
-﻿namespace exam_system.Features.Identity.Login.Commands
+﻿namespace exam_system.Features.Identity.Login.DTOS
 {
     public record UserInfoDto(
         Guid Id,

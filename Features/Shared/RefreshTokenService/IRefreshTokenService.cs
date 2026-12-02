@@ -1,7 +1,9 @@
-﻿namespace exam_system.Features.Shared.RefreshTokenService
+﻿using exam_system.Features.Identity.Login.DTOS;
+
+namespace exam_system.Features.Shared.RefreshTokenService
 {
     public interface IRefreshTokenService
     {
-        Task<string> CreateAsync(Guid userId, CancellationToken ct = default);
+        Task<RefreshTokenResult> CreateAsync(Guid userId);
     }
 }

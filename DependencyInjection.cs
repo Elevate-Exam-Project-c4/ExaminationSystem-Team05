@@ -1,16 +1,18 @@
-using System.Security.Claims;
-using System.Text;
-using System.Threading.RateLimiting;
 using exam_system.Common.Behaviors;
 using exam_system.Domain.Entities.Identity;
 using exam_system.Features.Shared.RefreshTokenService;
 using exam_system.Features.Shared.Token;
 using exam_system.Persistence.Context;
+using exam_system.Persistence.DataAccess.Abstraction;
+using exam_system.Persistence.DataAccess.Implementation;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
+using System.Text;
+using System.Threading.RateLimiting;
 
 namespace exam_system;
 
@@ -84,6 +86,7 @@ public static class DependencyInjection
                         QueueLimit = 0
                     }));
         });
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;
     }

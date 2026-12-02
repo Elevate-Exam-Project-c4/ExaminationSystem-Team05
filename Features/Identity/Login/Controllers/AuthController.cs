@@ -1,7 +1,10 @@
 using exam_system.Features.Identity.Login.Commands;
+using exam_system.Features.Identity.Login.DTOS;
+using exam_system.Features.Identity.Login.ViewModels;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.Token;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -10,15 +13,16 @@ namespace exam_system.Features.Identity.Login.Controllers
 {
     [ApiController]
     [Route("api/auth")]
-    public class AuthController(IMediator mediator, IOptions<JwtSettings> jwt) : ControllerBase
+    public class AuthController(IMediator mediator) : ControllerBase
     {
         public const string RefreshCookieName = "refreshToken";
 
+        [AllowAnonymous]
         [HttpPost("login")]
         [EnableRateLimiting("auth")]
-        public async Task<IActionResult> Login([FromBody] LoginCommand command, CancellationToken ct)
+        public async Task<IActionResult> Login([FromBody] LoginViewModel model, CancellationToken ct)
         {
-            var result = await mediator.Send(command, ct);
+            var result = await mediator.Send(new LoginCommand(model.Email, model.Password), ct);
 
             if (!result.Success)
             {
@@ -32,8 +36,8 @@ namespace exam_system.Features.Identity.Login.Controllers
                 HttpOnly = true,
                 Secure = true,
                 SameSite = SameSiteMode.Strict,
-                Path = "/api/auth", 
-                Expires = DateTimeOffset.UtcNow.AddDays(jwt.Value.RefreshTokenDays)
+                Path = "/api/auth",
+                Expires = new DateTimeOffset(DateTime.SpecifyKind(result.Data.RefreshTokenExpiresAt, DateTimeKind.Utc))
             });
 
             return Ok(EndpointResponse<LoginResponse>.Ok(result.Data.Response, 200, "Login successful"));

@@ -1,27 +1,29 @@
 ﻿using exam_system.Domain.Entities.Identity;
+using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Shared.Token;
-using exam_system.Persistence.Context;
+using exam_system.Persistence.DataAccess.Abstraction;
 using Microsoft.Extensions.Options;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace exam_system.Features.Shared.RefreshTokenService
 {
-    public class RefreshTokenService(AppDbContext db, IOptions<JwtSettings> settings) : IRefreshTokenService
+    public class RefreshTokenService(IUnitOfWork unitOfWork, IOptions<JwtSettings> settings) : IRefreshTokenService
     {
-        public async Task<string> CreateAsync(Guid userId, CancellationToken ct = default)
+        public async Task<RefreshTokenResult> CreateAsync(Guid userId)
         {
             var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+            var expiresAt = DateTime.UtcNow.AddDays(settings.Value.RefreshTokenDays);
 
-            db.RefreshTokens.Add(new RefreshToken
+            await unitOfWork.GetRepository<RefreshToken>().AddAsync(new RefreshToken
             {
                 UserId = userId,
                 TokenHash = Hash(rawToken),
-                ExpiresAt = DateTime.UtcNow.AddDays(settings.Value.RefreshTokenDays)
+                ExpiresAt = expiresAt
             });
 
-            await db.SaveChangesAsync(ct);
-            return rawToken;
+         
+            return new RefreshTokenResult(rawToken, expiresAt);
         }
 
         public static string Hash(string token) =>
