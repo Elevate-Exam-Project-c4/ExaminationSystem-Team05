@@ -15,7 +15,7 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
 
         public async Task<RequestResponse<bool>> Handle(DeleteOptionCommand request, CancellationToken cancellationToken)
         {
-            var Option =await optionRepo.GetByIdAsync(request.id);
+            var Option = await optionRepo.GetByIdAsync(request.id, cancellationToken);
 
             
             if (Option is null || Option.IsDeleted)
@@ -39,7 +39,7 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
 
             Option.IsDeleted = true;
             Option.DeletedAt = DateTime.UtcNow;
-            await unitOfWork.SaveChangesAsync();
+            await unitOfWork.SaveChangesAsync(cancellationToken);
             return RequestResponse<bool>.Ok(true);
         }
     }

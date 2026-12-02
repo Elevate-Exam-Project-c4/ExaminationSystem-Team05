@@ -7,22 +7,13 @@ using MediatR;
 
 namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
 {
-    public class CreateOptionCommandHandler(IUnitOfWork unitOfWork,
-        IValidator<CreateOptionCommand> validator
-        ,IGenericRepository<Option> optionRepo) : IRequestHandler<CreateOptionCommand, RequestResponse<Guid>>
+    public class CreateOptionCommandHandler(IUnitOfWork unitOfWork,IGenericRepository<Option> optionRepo) : IRequestHandler<CreateOptionCommand, RequestResponse<Guid>>
     {
         private readonly IUnitOfWork unitOfWork = unitOfWork;
-        private readonly IValidator<CreateOptionCommand> validator = validator;
         private readonly IGenericRepository<Option> optionRepo = optionRepo;
 
         public async Task<RequestResponse<Guid>> Handle(CreateOptionCommand request, CancellationToken cancellationToken)
         {
-            var validation = await validator.ValidateAsync(request, cancellationToken);
-
-            if (!validation.IsValid)
-            {
-                return RequestResponse<Guid>.Fail(400, validation.ToDictionary());
-            }
 
             var Option = new Option
             {

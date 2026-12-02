@@ -14,7 +14,7 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
 
         public async Task<RequestResponse<OptionDto>> Handle(GetOptionByIdQuery request, CancellationToken cancellationToken)
         {
-            var Option = await optionRepo.GetByIdAsync(request.id);
+            var Option = await optionRepo.GetByIdAsync(request.id, cancellationToken);
 
             if(Option == null || Option.IsDeleted)
             {

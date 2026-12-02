@@ -9,11 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
 {
-    public class GetAllOptionsWithSearchQueryHandler(IGenericRepository<Option> optionRepo,
-        IValidator<GetAllOptionsWithSearchQuery> validator): IRequestHandler<GetAllOptionsWithSearchQuery, RequestResponse<PaginatedResult<OptionDto>>>
+    public class GetAllOptionsWithSearchQueryHandler(IGenericRepository<Option> optionRepo): IRequestHandler<GetAllOptionsWithSearchQuery, RequestResponse<PaginatedResult<OptionDto>>>
     {
         private readonly IGenericRepository<Option> optionRepo = optionRepo;
-        private readonly IValidator<GetAllOptionsWithSearchQuery> validator = validator;
 
         public async Task<RequestResponse<PaginatedResult<OptionDto>>> Handle(GetAllOptionsWithSearchQuery request, CancellationToken cancellationToken)
         {
@@ -26,13 +24,7 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
                 Query = Query.Where(option => option.Text.Contains(SearchTerm));
             }
 
-            var validation = await validator.ValidateAsync(request, cancellationToken);
-
-            if (!validation.IsValid)
-            {
-                return RequestResponse<PaginatedResult<OptionDto>>
-                    .Fail(400, validation.ToDictionary());
-            }
+            
 
             var totalCount = await Query.CountAsync(cancellationToken);
 
@@ -45,7 +37,7 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
                 {
                     Id=option.Id,
                     Text=option.Text
-                }).ToListAsync();
+                }).ToListAsync(cancellationToken);
 
             var page = PaginatedResult<OptionDto>.Create(
                     items: options,

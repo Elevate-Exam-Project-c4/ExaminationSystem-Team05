@@ -18,9 +18,10 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<EndpointResponse<Guid>>> CreateOption(CreateOptionCommand command)
+        public async Task<ActionResult<EndpointResponse<Guid>>> CreateOption(
+            [FromBody] CreateOptionViewModel model, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(command);
+            var result = await mediator.Send(new CreateOptionCommand(model.OptionText), cancellationToken);
             if (!result.Success)
             {
                 return StatusCode(result.StatusCode, EndpointResponse<Guid>.
@@ -32,9 +33,10 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
 
 
         [HttpGet("{id:guid}")]
-        public async Task<ActionResult<EndpointResponse<OptionViewModel>>> GetOptionById(Guid id)
+        public async Task<ActionResult<EndpointResponse<OptionViewModel>>> GetOptionById(
+            Guid id, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new GetOptionByIdQuery(id));
+            var result = await mediator.Send(new GetOptionByIdQuery(id), cancellationToken);
             if (!result.Success)
             {
                 return StatusCode(result.StatusCode, EndpointResponse<OptionViewModel>.
@@ -50,9 +52,10 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
 
         [HttpGet]
         public async Task<ActionResult<EndpointResponse<PaginatedResult<OptionViewModel>>>> GetAllOptionsWithSearch
-            (string? SearchTerm=null,int PageNumber=1,int PageSize=20)
+            (CancellationToken cancellationToken, string? SearchTerm = null, int PageNumber = 1, int PageSize = 20)
         {
-            var result = await mediator.Send(new GetAllOptionsWithSearchQuery(SearchTerm, PageNumber, PageSize));
+            var result = await mediator.Send(
+                new GetAllOptionsWithSearchQuery(SearchTerm, PageNumber, PageSize), cancellationToken);
             if (!result.Success)
             {
                 return StatusCode(result.StatusCode, EndpointResponse<PaginatedResult<OptionViewModel>>.
@@ -78,9 +81,10 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
         }
 
         [HttpDelete("{id:guid}")]
-        public async Task<ActionResult<EndpointResponse<bool>>> DeleteOption(Guid id)
+        public async Task<ActionResult<EndpointResponse<bool>>> DeleteOption(
+            Guid id, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new DeleteOptionCommand(id));
+            var result = await mediator.Send(new DeleteOptionCommand(id), cancellationToken);
             if (!result.Success)
             {
                 return StatusCode(result.StatusCode, EndpointResponse<bool>.
@@ -92,21 +96,17 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
 
         }
         [HttpPut("{id:guid}")]
-        public async Task<ActionResult<EndpointResponse<OptionViewModel>>> UpdateOption([FromRoute] Guid id,
-            [FromBody] UpdateOptionRequest request)
+        public async Task<ActionResult<EndpointResponse<Guid>>> UpdateOption([FromRoute] Guid id,
+            [FromBody] UpdateOptionRequest request, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new UpdateOptionCommand(id, request.OptionText));
+            var result = await mediator.Send(new UpdateOptionCommand(id, request.OptionText), cancellationToken);
             if(!result.Success)
             {
-                return StatusCode(result.StatusCode, EndpointResponse<OptionViewModel>.
+                return StatusCode(result.StatusCode, EndpointResponse<Guid>.
                    Fail(result.StatusCode, "Failed to Update Option", result.Errors));
             }
-            var OptionVm = new OptionViewModel
-            {
-                Id = result.Data.Id,
-                Text = result.Data.Text
-            };
-            return StatusCode(result.StatusCode, EndpointResponse<OptionViewModel>.Ok(OptionVm, result.StatusCode, "Option Updated Successfully"));
+          
+            return StatusCode(result.StatusCode, EndpointResponse<Guid>.Ok(result.Data,result.StatusCode, "Option Updated Successfully"));
 
         }
     }
