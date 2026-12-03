@@ -1,4 +1,4 @@
-﻿using exam_system.Features.Attempts.GetAttemptHistory.DTOs;
+using exam_system.Features.Attempts.GetAttemptHistory.DTOs;
 using exam_system.Features.Attempts.GetAttemptHistory.Orchestrators;
 using exam_system.Features.Attempts.GetAttemptHistory.Queries;
 using exam_system.Features.Identity.GetCurrentUser.Queries;
@@ -31,6 +31,10 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
                 return RequestResponse<PaginatedResult<AttemptHistoryDTO>>.Fail(401 ,errors);
 
             }
+
+            // TODO (EXAM-21/22): Invoke the shared expired-attempt reconciliation command/service
+            // for studentResponse.Data before querying attempt history once EXAM-21/22 is implemented.
+
             var query = new GetMyAttemptHistoryQuery(studentResponse.Data, request.PageNumber, request.PageSize);
             return await _mediator.Send(query, cancellationToken);
         }

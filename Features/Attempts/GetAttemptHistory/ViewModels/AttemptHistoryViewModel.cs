@@ -1,4 +1,4 @@
-﻿namespace exam_system.Features.Attempts.GetAttemptHistory.ViewModels
+namespace exam_system.Features.Attempts.GetAttemptHistory.ViewModels
 {
     public class AttemptHistoryViewModel
     {
@@ -18,6 +18,8 @@
 
         public bool? Passed { get; set; }
 
-     
+        public bool CanReview { get; set; }
+
+        public DateTime? ReviewReleaseAt { get; set; }
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace exam_system.Features.Attempts.GetAttemptHistory.DTOs
+namespace exam_system.Features.Attempts.GetAttemptHistory.DTOs
 {
     public class AttemptHistoryDTO
     {
@@ -18,6 +18,8 @@
 
         public bool? Passed { get; set; }
 
-         
+        public bool CanReview { get; set; }
+
+        public DateTime? ReviewReleaseAt { get; set; }
     }
 }

@@ -2,10 +2,12 @@
 using exam_system.Features.Attempts.GetAttemptHistory.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Attempts.GetAttemptHistory.Controllers
 {
+    [Authorize(Roles = "Student")]
     [Route("api/[controller]")]
     [ApiController]
     public class GetAttemptHistoryController : ControllerBase
@@ -17,13 +19,14 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Controllers
             _mediator = mediator;
         }
         [HttpGet]
-        public async Task<ActionResult<EndpointResponse<PaginatedResult<AttemptHistoryViewModel>>>>GetMyAttemptHistory(
+        public async Task<ActionResult<EndpointResponse<PaginatedResult<AttemptHistoryViewModel>>>> GetMyAttemptHistory(
             int pageNumber = 1,
-            int pageSize = 10)
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
             // 1. Send request to Orchestrator.
             var orchestratorRequest = new GetMyAttemptHistoryOrchestrator(pageNumber, pageSize);
-            var response = await _mediator.Send(orchestratorRequest);
+            var response = await _mediator.Send(orchestratorRequest, cancellationToken);
             // 2. Handle failure.
             if (!response.Success)
             {
@@ -31,9 +34,10 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Controllers
                 response.StatusCode,
                 response.StatusCode == StatusCodes.Status401Unauthorized
                     ? "You are not authorized to access this resource."
-                    : "Failed to retrieve attempt history.", response.Errors));
+                    : response.StatusCode == StatusCodes.Status400BadRequest
+                        ? "Invalid pagination parameters."
+                        : "Failed to retrieve attempt history.", response.Errors));
             }
-            // 3. Map DTOs to ViewModels.
             // 3. Map DTOs to ViewModels.
             var items = response.Data!.Items.Select(a => new AttemptHistoryViewModel
             {
@@ -44,7 +48,9 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Controllers
                 Score = a.Score,
                 Status = a.Status,
                 Passed = a.Passed,
-                BestScore = a.BestScore
+                BestScore = a.BestScore,
+                CanReview = a.CanReview,
+                ReviewReleaseAt = a.ReviewReleaseAt
             }).ToList();
 
             // 4. Create paginated ViewModel result.
