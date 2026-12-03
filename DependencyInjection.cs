@@ -157,15 +157,23 @@ public static class DependencyInjection
     }
 
     private static Task WriteErrorAsync(
-    HttpContext httpContext, int statusCode, string key, string message)
+        HttpContext httpContext,
+        int statusCode,
+        string key,
+        string message)
     {
         httpContext.Response.StatusCode = statusCode;
 
-        var response = RequestResponse.Fail(
+        var response = EndpointResponse.Fail(
             statusCode,
-            new Dictionary<string, string[]> { [key] = [message] });
+            message,
+            new Dictionary<string, string[]>
+            {
+                [key] = [message]
+            });
 
         return httpContext.Response.WriteAsJsonAsync(
-            response, httpContext.RequestAborted);
+            response,
+            httpContext.RequestAborted);
     }
 }
