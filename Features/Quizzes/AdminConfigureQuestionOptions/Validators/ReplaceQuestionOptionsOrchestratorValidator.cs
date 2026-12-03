@@ -19,6 +19,9 @@ namespace exam_system.Features.Quizzes.AdminConfigureQuestionOptions.Validators
            .Must(options => options.Select(option => option.OptionId)
                .Distinct().Count() == options.Count)
            .WithMessage("Each option can appear only once.")
+           .Must(options => options.Select(option => option.OrderIndex)
+               .Distinct().Count() == options.Count)
+           .WithMessage("Each option must have a unique order index.")
            .Must(options => options.Count(option => option.IsCorrect) == 1)
            .WithMessage("Mark exactly one option as correct.");
 
