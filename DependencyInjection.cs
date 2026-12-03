@@ -1,6 +1,8 @@
 using exam_system.Common.Behaviors;
 using exam_system.Common.Security;
+using exam_system.Domain.Constants;
 using exam_system.Domain.Entities.Identity;
+using exam_system.Features.Shared;
 using exam_system.Features.Shared.Email;
 using exam_system.Features.Shared.OTP;
 using exam_system.Features.Shared.RefreshTokenService;
@@ -10,6 +12,7 @@ using exam_system.Persistence.DataAccess.Abstraction;
 using exam_system.Persistence.DataAccess.Implementation;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -79,8 +82,33 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(JwtSettings.SectionName))
             .ValidateOnStart();
 
+        //  A request with a valid token but the wrong role returns 403 Forbidden with a consistent error shape
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer();
+            .AddJwtBearer(Options => {
+                Options.Events = new JwtBearerEvents
+                {
+                    OnChallenge = async ctx =>
+                    {
+                        ctx.HandleResponse(); 
+                        await WriteErrorAsync(
+                            ctx.HttpContext,
+                            StatusCodes.Status401Unauthorized,
+                            "Authentication",
+                            "Missing or invalid authentication token.");
+                    },
+                    OnForbidden = async ctx =>
+                    {
+                        await WriteErrorAsync(
+                            ctx.HttpContext,
+                            StatusCodes.Status403Forbidden,
+                            "Authorization",
+                            "You do not have permission to access this resource.");
+                    }
+                };
+            });
+
+        // Admin&Studen => only actions
+
 
         // Configure bearer validation from the VALIDATED options instead of reading raw config here.
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -100,7 +128,14 @@ public static class DependencyInjection
                     RoleClaimType = ClaimTypes.Role
                 };
             });
-        services.AddAuthorization();
+
+        //  Every protected operation has explicit permissions
+        services.AddAuthorizationBuilder().SetFallbackPolicy(
+                     new AuthorizationPolicyBuilder()
+                    .RequireAuthenticatedUser()
+                    .Build()
+        ).AddPolicy("OnlyAdmin" , r => r.RequireRole(AppRoles.Admin))
+         .AddPolicy("OnlyStudent", r => r.RequireRole(AppRoles.Student));
 
         // Register / Login / Verify OTP: 10 requests per minute per IP, then 429
         services.AddRateLimiter(options =>
@@ -119,5 +154,18 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;
+    }
+
+    private static Task WriteErrorAsync(
+    HttpContext httpContext, int statusCode, string key, string message)
+    {
+        httpContext.Response.StatusCode = statusCode;
+
+        var response = RequestResponse.Fail(
+            statusCode,
+            new Dictionary<string, string[]> { [key] = [message] });
+
+        return httpContext.Response.WriteAsJsonAsync(
+            response, httpContext.RequestAborted);
     }
 }
