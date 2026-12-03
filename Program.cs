@@ -1,12 +1,15 @@
-using System.Reflection;
-using System.Text;
 using exam_system;
+using exam_system.Common.Behaviors;
 using exam_system.Persistence.DataAccess.Abstraction;
 using exam_system.Persistence.DataAccess.Implementation;
+using exam_system.Persistence.DataAccess.ProposalForDAL.Abstarction;
+using exam_system.Persistence.DataAccess.ProposalForDAL.Implementation;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using System.Reflection;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,9 +18,14 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+
+builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
 builder.Services.AddValidatorsFromAssembly(
     Assembly.GetExecutingAssembly());
+builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>));
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();

@@ -1,5 +1,6 @@
-﻿using exam_system.Features.AdminController;
+﻿using exam_system.Features.BaseControllers;
 using exam_system.Features.Diplomas.AdminBrowseDiplomas.Queries;
+using exam_system.Features.Diplomas.AdminCreateDiploma.ViewModels;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.Commands;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.DTOs;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.ViewModels;
@@ -20,7 +21,12 @@ namespace exam_system.Features.Diplomas.AdminUpdateDiploma.Controllers
             var dto = new AdminUpdateDiplomaDTO(adminUpdateDiplomaViewModel.Title,adminUpdateDiplomaViewModel.Description,adminUpdateDiplomaViewModel.DiplomaId);
             var result = await mediator.Send(new AdminUpdateDiplomaCommand(dto));
             if (!result.Success)
-                return EndpointResponse.Fail(StatusCodes.Status400BadRequest, "Failed", result.Errors);
+            {
+                return StatusCode(
+                    result.StatusCode,
+                    EndpointResponse<AdminUpdateDiplomaViewModel>.Fail(result.StatusCode, "Failed to retrieve diploma", result.Errors)
+                    );
+            }
             return EndpointResponse.Ok();
         }
     }

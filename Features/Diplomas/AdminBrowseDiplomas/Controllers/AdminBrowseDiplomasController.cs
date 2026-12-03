@@ -1,29 +1,33 @@
-﻿using exam_system.Features.AdminController;
+﻿
+using exam_system.Features.BaseControllers;
 using exam_system.Features.Diplomas.AdminBrowseDiplomas.Queries;
 using exam_system.Features.Diplomas.AdminBrowseDiplomas.ViewModels;
 using exam_system.Features.Shared;
+using exam_system.Features.Shared.SharedDTO;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Controllers
 {
-
     public class AdminBrowseDiplomasController(IMediator mediator) : AdminBaseController
     {
-
         [HttpGet]
-        public async Task<ActionResult<EndpointResponse<IEnumerable<AdminBrowseDiplomasViewModel>>>>GetAllDiplomas()
+        public async Task<ActionResult<EndpointResponse<PaginatedResult<AdminBrowseDiplomasViewModel>>>> GetAllDiplomas(
+            [FromQuery] PaginationDTO pagination, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new AdminBrowseDiplomasQuery());
+            var result = await mediator.Send(new AdminBrowseDiplomasQuery(pagination), cancellationToken);
             if (!result.Success)
             {
-                return EndpointResponse<IEnumerable<AdminBrowseDiplomasViewModel>>.Fail(result.StatusCode,"Internal Error Occured",
-                    result.Errors);
+                return StatusCode(
+                    result.StatusCode,
+                    EndpointResponse<AdminBrowseDiplomasViewModel>.Fail(result.StatusCode, "Failed to retrieve diploma", result.Errors)
+                    );
             }
-            var dto = result.Data!.Select(s => new AdminBrowseDiplomasViewModel(s.Title, s.Description));
-            return EndpointResponse<IEnumerable<AdminBrowseDiplomasViewModel>>.Ok(dto);
+            var response = PaginatedResult<AdminBrowseDiplomasViewModel>.Create(
+                 [.. result.Data!.Items.Select(d => new AdminBrowseDiplomasViewModel(d.Id, d.Title, d.Description!))]
+                , result.Data!.TotalCount, result.Data!.PageNumber, result.Data!.PageSize);
+
+            return EndpointResponse<PaginatedResult<AdminBrowseDiplomasViewModel>>.Ok(response);
         }
     }
 }

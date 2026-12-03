@@ -1,14 +1,14 @@
 ﻿using exam_system.Domain.Entities.Diplomas;
-using exam_system.Features.Diplomas.AdminCreateDiploma.Queries;
+using exam_system.Features.Diplomas.AdminCreateDiploma.Commands;
 using exam_system.Features.Shared;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 
 namespace exam_system.Features.Diplomas.AdminCreateDiploma.Handlers
 {
-    public class AdminCreateDiplomaHandler(IUnitOfWork unitOfWork) : IRequestHandler<AdminCreateDiplomaQuery, RequestResponse>
+    public class AdminCreateDiplomaHandler(IUnitOfWork unitOfWork , IGenericRepository<Diploma> diplomaRepo) : IRequestHandler<AdminCreateDiplomaCommand, RequestResponse>
     {
-        public async Task<RequestResponse> Handle(AdminCreateDiplomaQuery request, CancellationToken cancellationToken)
+        public async Task<RequestResponse> Handle(AdminCreateDiplomaCommand request, CancellationToken cancellationToken)
         {
             var data = request.AdminCreateDiplomaDTO;
             if (data is null)
@@ -19,7 +19,7 @@ namespace exam_system.Features.Diplomas.AdminCreateDiploma.Handlers
                 Title = data.Title.Trim(),
                 Description = data.Description?.Trim()
             };
-            await unitOfWork.GetRepository<Diploma>().AddAsync(NewDiploma);
+            await diplomaRepo.AddAsync(NewDiploma);
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
             return RequestResponse.Ok();

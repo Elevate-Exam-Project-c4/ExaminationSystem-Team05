@@ -36,7 +36,6 @@
   <ItemGroup>
     <Folder Include="Common\Exceptions\" />
     <Folder Include="Common\Middleware\" />
-    <Folder Include="Persistence\DataAccess\" />
   </ItemGroup>
 
 </Project>

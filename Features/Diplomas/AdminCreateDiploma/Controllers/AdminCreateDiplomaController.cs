@@ -1,16 +1,14 @@
-﻿using exam_system.Features.AdminController;
+﻿
+using exam_system.Features.BaseControllers;
+using exam_system.Features.Diplomas.AdminCreateDiploma.Commands;
 using exam_system.Features.Diplomas.AdminCreateDiploma.DTOs;
-using exam_system.Features.Diplomas.AdminCreateDiploma.Queries;
 using exam_system.Features.Diplomas.AdminCreateDiploma.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Diplomas.AdminCreateDiploma.Controllers
 {
-
     public class AdminCreateDiplomaController(IMediator mediator) : AdminBaseController
     {
 
@@ -18,9 +16,14 @@ namespace exam_system.Features.Diplomas.AdminCreateDiploma.Controllers
         public async Task<ActionResult<EndpointResponse>> Create(AdminCreateDiplomaViewModel adminCreateDiplomaViewModel)
         {
             var dto = new AdminCreateDiplomaDTO(adminCreateDiplomaViewModel.Title,adminCreateDiplomaViewModel.Description);
-            var result = await mediator.Send(new AdminCreateDiplomaQuery(dto));
+            var result = await mediator.Send(new AdminCreateDiplomaCommand(dto));
             if (!result.Success)
-                return EndpointResponse.Fail(StatusCodes.Status400BadRequest,"Failed",result.Errors);
+            {
+                return StatusCode(
+                    result.StatusCode,
+                    EndpointResponse<AdminCreateDiplomaViewModel>.Fail(result.StatusCode, "Failed to retrieve diploma", result.Errors)
+                    );
+            }
             return EndpointResponse.Ok();
         }
     }

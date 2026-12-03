@@ -1,4 +1,5 @@
-﻿using exam_system.Features.AdminController;
+﻿using exam_system.Features.BaseControllers;
+using exam_system.Features.Diplomas.AdminCreateDiploma.ViewModels;
 using exam_system.Features.Diplomas.AdminDeleteDiploma.Commands;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.Commands;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.DTOs;
@@ -19,7 +20,12 @@ namespace exam_system.Features.Diplomas.AdminDeleteDiploma.Controllers
         {
             var result = await mediator.Send(new AdminDeleteDiplomaCommand(DiplomaId));
             if (!result.Success)
-                return EndpointResponse.Fail(StatusCodes.Status400BadRequest, "Failed", result.Errors);
+            {
+                return StatusCode(
+                    result.StatusCode,
+                    EndpointResponse.Fail(result.StatusCode, "Failed to retrieve diploma", result.Errors)
+                    );
+            }
             return EndpointResponse.Ok();
         }
     }

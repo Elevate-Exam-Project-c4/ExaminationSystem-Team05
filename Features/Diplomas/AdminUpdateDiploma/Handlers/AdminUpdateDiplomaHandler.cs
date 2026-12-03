@@ -6,7 +6,7 @@ using MediatR;
 
 namespace exam_system.Features.Diplomas.AdminUpdateDiploma.Handlers
 {
-    public class AdminUpdateDiplomaHandler(IUnitOfWork unitOfWork)
+    public class AdminUpdateDiplomaHandler(IUnitOfWork unitOfWork,IGenericRepository<Diploma> diplomaRepo)
         : IRequestHandler<AdminUpdateDiplomaCommand, RequestResponse>
     {
         public async Task<RequestResponse> Handle( AdminUpdateDiplomaCommand request,CancellationToken cancellationToken)
@@ -16,7 +16,7 @@ namespace exam_system.Features.Diplomas.AdminUpdateDiploma.Handlers
             if (data is null)
                 return RequestResponse.Fail(StatusCodes.Status400BadRequest);
 
-            var diploma = await unitOfWork.GetRepository<Diploma>().GetByIdAsync(data.DiplomaId);
+            var diploma = await diplomaRepo.GetByIdAsync(data.DiplomaId);
 
             if (diploma is null)
                 return RequestResponse.Fail(StatusCodes.Status404NotFound);

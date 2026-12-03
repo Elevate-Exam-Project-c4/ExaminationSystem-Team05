@@ -8,15 +8,36 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Handlers
 {
-    public class AdminBrowseDiplomasHandler(IUnitOfWork unitOfWork) : IRequestHandler<AdminBrowseDiplomasQuery, RequestResponse<IEnumerable<AdminCreateDiplomasDTO>>>
+    public class AdminBrowseDiplomasHandler(IGenericRepository<Diploma> diplomaRepo) : IRequestHandler<AdminBrowseDiplomasQuery, RequestResponse<PaginatedResult<AdminBrowseDiplomaDto>>>
     {
-        public async Task<RequestResponse<IEnumerable<AdminCreateDiplomasDTO>>> Handle(AdminBrowseDiplomasQuery request, CancellationToken cancellationToken)
+        private const int MaxPageSize = 10;
+
+        public async Task<RequestResponse<PaginatedResult<AdminBrowseDiplomaDto>>> Handle(AdminBrowseDiplomasQuery request, CancellationToken cancellationToken)
         {
-            var diplomas = await unitOfWork.GetRepository<Diploma>().GetAll()
-                .Where(w => w.IsDeleted==false)
-                .Select(s => new AdminCreateDiplomasDTO(s.Title, s.Description!))
-                .ToListAsync(cancellationToken: cancellationToken);
-            return RequestResponse<IEnumerable<AdminCreateDiplomasDTO>>.Ok(diplomas);
+            var pageIndex = request.PaginationDTO.PageIndex;
+            if (pageIndex < 1) pageIndex = 1;
+
+            var pageSize = request.PaginationDTO.PageSize;
+            if (pageSize < 1) pageSize = 1;
+            if (pageSize > MaxPageSize) pageSize = MaxPageSize;
+
+             
+
+            var total = await diplomaRepo.GetAll().Where(d => !d.IsDeleted)
+                .CountAsync(cancellationToken);
+
+            if (total == 0)
+                return RequestResponse<PaginatedResult<AdminBrowseDiplomaDto>>.Ok( PaginatedResult<AdminBrowseDiplomaDto>.Create([], 0, pageIndex, pageSize));
+
+            var diplomas = await diplomaRepo.GetAll().Where(d => !d.IsDeleted)
+                .OrderBy(d => d.Title)
+                .ThenBy(d => d.Id)
+                .Skip((pageIndex - 1) * pageSize)
+                .Take(pageSize)
+                .Select(d => new AdminBrowseDiplomaDto(d.Id, d.Title, d.Description!))
+                .ToListAsync(cancellationToken);
+
+            return RequestResponse<PaginatedResult<AdminBrowseDiplomaDto>>.Ok(PaginatedResult<AdminBrowseDiplomaDto>.Create(diplomas, total, pageIndex, pageSize));
         }
     }
 }
