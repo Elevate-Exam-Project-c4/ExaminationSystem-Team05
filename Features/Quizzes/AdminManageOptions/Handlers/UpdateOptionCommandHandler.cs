@@ -8,11 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
 {
-    public class UpdateOptionCommandHandler(IGenericRepository<Option> optionRepo,
-        IUnitOfWork unitOfWork) : IRequestHandler<UpdateOptionCommand, RequestResponse<Guid>>
+    public class UpdateOptionCommandHandler(IGenericRepository<Option> optionRepo) : IRequestHandler<UpdateOptionCommand, RequestResponse<Guid>>
     {
         private readonly IGenericRepository<Option> optionRepo = optionRepo;
-        private readonly IUnitOfWork unitOfWork = unitOfWork;
 
         public async Task<RequestResponse<Guid>> Handle(UpdateOptionCommand request, CancellationToken cancellationToken)
         {
@@ -48,8 +46,6 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
             Option.UpdatedAt = DateTime.UtcNow;
 
             
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-
             return RequestResponse<Guid>.Ok(Option.Id);
         }
     }

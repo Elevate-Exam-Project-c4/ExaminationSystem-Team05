@@ -10,7 +10,7 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
 {
     [ApiController]
     [Route("api/admin/options")]
-    //[Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin")]
     public class AdminManageOptionsController(IMediator mediator):ControllerBase
     {
         
@@ -97,9 +97,9 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
         }
         [HttpPut("{id:guid}")]
         public async Task<ActionResult<EndpointResponse<Guid>>> UpdateOption([FromRoute] Guid id,
-            [FromBody] UpdateOptionRequest request, CancellationToken cancellationToken)
+            [FromBody] UpdateOptionViewModel model, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new UpdateOptionCommand(id, request.OptionText), cancellationToken);
+            var result = await mediator.Send(new UpdateOptionCommand(id, model.OptionText), cancellationToken);
             if(!result.Success)
             {
                 return StatusCode(result.StatusCode, EndpointResponse<Guid>.

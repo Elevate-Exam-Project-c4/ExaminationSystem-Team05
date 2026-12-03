@@ -1,4 +1,4 @@
-﻿using exam_system.Domain.Entities.Quizzes;
+using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageOptions.Dtos;
 using exam_system.Features.Quizzes.AdminManageOptions.Queries;
 using exam_system.Features.Shared;
@@ -28,10 +28,11 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
 
             var totalCount = await Query.CountAsync(cancellationToken);
 
+            var offset = checked((int)(((long)request.PageNumber - 1) * request.PageSize));
             var options = await Query
                 .OrderBy(option => option.Text)
                 .ThenBy(option => option.Id)
-                .Skip((request.PageNumber-1)*request.PageSize)
+                .Skip(offset)
                 .Take(request.PageSize)
                 .Select(option => new OptionDto
                 {

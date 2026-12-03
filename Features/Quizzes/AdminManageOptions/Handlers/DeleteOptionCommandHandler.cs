@@ -8,10 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
 {
-    public class DeleteOptionCommandHandler(IGenericRepository<Option> optionRepo,IUnitOfWork unitOfWork ) : IRequestHandler<DeleteOptionCommand, RequestResponse<bool>>
+    public class DeleteOptionCommandHandler(IGenericRepository<Option> optionRepo) : IRequestHandler<DeleteOptionCommand, RequestResponse<bool>>
     {
         private readonly IGenericRepository<Option> optionRepo = optionRepo;
-        private readonly IUnitOfWork unitOfWork = unitOfWork;
 
         public async Task<RequestResponse<bool>> Handle(DeleteOptionCommand request, CancellationToken cancellationToken)
         {
@@ -39,7 +38,6 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Handlers
 
             Option.IsDeleted = true;
             Option.DeletedAt = DateTime.UtcNow;
-            await unitOfWork.SaveChangesAsync(cancellationToken);
             return RequestResponse<bool>.Ok(true);
         }
     }
