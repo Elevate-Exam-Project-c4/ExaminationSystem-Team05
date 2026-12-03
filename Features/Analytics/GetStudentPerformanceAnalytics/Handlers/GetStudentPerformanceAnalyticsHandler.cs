@@ -1,0 +1,172 @@
+﻿using exam_system.Common.Enums;
+using exam_system.Domain.Entities.Attempts;
+using exam_system.Features.Analytics.GetStudentPerformanceAnalytics.DTOs;
+using exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Queries;
+using exam_system.Features.Shared;
+using exam_system.Persistence.DataAccess.Abstraction;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using static System.Runtime.InteropServices.JavaScript.JSType;
+
+namespace exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Handlers
+{
+    public class GetStudentPerformanceAnalyticsHandler : IRequestHandler<GetStudentPerformanceAnalyticsQuery, RequestResponse<StudentPerformanceAnalyticsDto>>
+    {
+        private readonly IGenericRepository<QuizAttempt> _repository;
+
+        public GetStudentPerformanceAnalyticsHandler(IGenericRepository<QuizAttempt> repository)
+        {
+            _repository = repository;
+        }
+        public async Task<RequestResponse<StudentPerformanceAnalyticsDto>> Handle(GetStudentPerformanceAnalyticsQuery request, CancellationToken cancellationToken)
+        {
+            // 1.Validate the requested date range.
+            if(request.StartDate.HasValue != request.EndDate.HasValue)
+            {
+                return RequestResponse<StudentPerformanceAnalyticsDto>.Fail(
+                 400,
+                 new Dictionary<string, string[]>
+                 {
+                        {
+                            "DateRange",
+                            new[] { "Both StartDateUtc and EndDateUtc must be provided." }
+                        }
+                 });
+            }
+            if (request.StartDate.HasValue &&
+            request.StartDate.Value >= request.EndDate!.Value)
+            {
+                return RequestResponse<StudentPerformanceAnalyticsDto>.Fail(
+                    400,
+                    new Dictionary<string, string[]>
+                    {
+                        {
+                            "DateRange",
+                            new[] { "StartDateUtc must be earlier than EndDateUtc." }
+                        }
+                    });
+            }
+            //2. Access Attempt entity using the injected repository.
+            var attempts = _repository.GetAll().AsNoTracking().Where(a => !a.IsDeleted);
+            // Apply Diploma filter
+            if (request.DiplomaId.HasValue)
+            {
+                attempts = attempts.Where(
+                    a => a.Quiz.DiplomaId == request.DiplomaId.Value);
+            }
+            // 1. Average Scores By Diploma
+            var finalizedAttempts = attempts
+              .Where(a =>
+                  a.Status != AttemptStatus.InProgress &&
+                  a.Score.HasValue &&
+                  a.SubmittedAt.HasValue);
+            if (request.StartDate.HasValue)
+            {
+                var startDate = request.StartDate.Value;
+                var endDate = request.EndDate!.Value;
+
+                finalizedAttempts = finalizedAttempts.Where(a =>
+                    a.SubmittedAt >= startDate &&
+                    a.SubmittedAt < endDate);
+            }
+            var averageScores = await finalizedAttempts
+             .GroupBy(a => new
+             {
+                 a.Quiz.DiplomaId,
+                 DiplomaName = a.Quiz.Diploma.Title
+             })
+             .Select(g => new DiplomaAverageScoreDto
+             {
+                 DiplomaId = g.Key.DiplomaId,
+
+                 DiplomaName = g.Key.DiplomaName,
+
+                 AverageScore = g.Average(
+                     a => (double)a.Score!.Value),
+
+                 FinalizedAttemptsCount = g.Count()
+             })
+             .OrderBy(x => x.DiplomaName)
+             .ToListAsync(cancellationToken);
+            // ==========================================
+            // 2. Daily Attempt Counts
+            // ==========================================
+
+            var dailyAttempts = attempts;
+
+            if (request.StartDate.HasValue)
+            {
+                var startDate = request.StartDate.Value;
+                var endDate = request.EndDate!.Value;
+
+                dailyAttempts = dailyAttempts.Where(a =>
+                    a.StartTime >= startDate &&
+                    a.StartTime < endDate);
+            }
+
+            var dailyCounts = await dailyAttempts
+                .GroupBy(a => a.StartTime.Date)
+                .Select(g => new
+                {
+                    Date = g.Key,
+                    AttemptCount = g.Count()
+                })
+                .ToDictionaryAsync(
+                    x => x.Date,
+                    x => x.AttemptCount,
+                    cancellationToken);
+            // ==========================================
+            // 3. Fill Missing Dates With Zero
+            // ==========================================
+
+            var dailyAttemptCounts = new List<DailyAttemptCountDto>();
+
+            if (request.StartDate.HasValue)
+            {
+                var currentDate = request.StartDate.Value.Date;
+                var endDate = request.EndDate!.Value;
+
+                while (currentDate < endDate)
+                {
+                    dailyCounts.TryGetValue(
+                        currentDate,
+                        out var attemptCount);
+
+                    dailyAttemptCounts.Add(
+                        new DailyAttemptCountDto
+                        {
+                            Date = DateOnly.FromDateTime(currentDate),
+                            AttemptCount = attemptCount
+                        });
+
+                    currentDate = currentDate.AddDays(1);
+                }
+            }
+            else
+            {
+                dailyAttemptCounts = dailyCounts
+                    .OrderBy(x => x.Key)
+                    .Select(x => new DailyAttemptCountDto
+                    {
+                        Date = DateOnly.FromDateTime(x.Key),
+                        AttemptCount = x.Value
+                    })
+                    .ToList();
+            }
+
+            // ==========================================
+            // 4. Build Analytics Response
+            // ==========================================
+
+            var result = new StudentPerformanceAnalyticsDto
+            {
+                AverageScoresByDiploma = averageScores,
+
+                DailyAttemptCounts = dailyAttemptCounts
+            };
+
+            return RequestResponse<StudentPerformanceAnalyticsDto>.Ok(result);
+
+        }
+    }
+}
