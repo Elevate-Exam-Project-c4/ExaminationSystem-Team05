@@ -1,22 +1,20 @@
 ﻿using exam_system.Common.Exceptions;
+using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
 using exam_system.Persistence.Context;
+using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
-    public class GetQuestionHandler : IRequestHandler<GetQuestion, QuestionDto>
+    public class GetQuestionHandler (IUnitOfWork unitOfWork): IRequestHandler<GetQuestion, QuestionDto>
     {
-        private readonly AppDbContext _context;
-        public GetQuestionHandler(AppDbContext context)
-        {
-            _context = context;
-        }
+       
         public async Task<QuestionDto> Handle(GetQuestion request, CancellationToken cancellationToken)
         {
-            var question = await _context.Questions
+            var question = await unitOfWork.GetRepository<Question>().GetAll()
                 .Where(q => q.Id == request.QuestionId && !q.IsDeleted )
                 .Select(q => new QuestionDto
                 {
@@ -27,11 +25,7 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                     UpdatedAt = q.UpdatedAt
                 })
                 .FirstOrDefaultAsync(cancellationToken);
-            if(question == null)
-            {
-                throw new NotFoundException($"Question with ID {request.QuestionId} not found.");
-            }
-            return question;
+            return question ?? throw new NotFoundException($"Question with ID {request.QuestionId} not found.");
         }
     }
 }

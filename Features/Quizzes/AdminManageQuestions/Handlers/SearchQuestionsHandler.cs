@@ -1,21 +1,21 @@
-﻿using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
+﻿using exam_system.Domain.Entities.Quizzes;
+using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
+using exam_system.Features.Shared;
 using exam_system.Persistence.Context;
+using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
-    public class SearchQuestionsHandler : IRequestHandler<SearchQuestions, List<QuestionDto>>
+    public class SearchQuestionsHandler(IUnitOfWork unitOfWork): 
+        IRequestHandler<SearchQuestions, RequestResponse<PagedResultDto<QuestionDto>>>
     {
-        private readonly AppDbContext _context;
-        public SearchQuestionsHandler(AppDbContext context)
+        public async Task<RequestResponse<PagedResultDto<QuestionDto>>> Handle(SearchQuestions request,
+            CancellationToken cancellationToken)
         {
-            _context = context;
-        }
-        public async Task<List<QuestionDto>> Handle(SearchQuestions request, CancellationToken cancellationToken)
-        {
-            var query = _context.Questions.Where(q => !q.IsDeleted);
+            var query = unitOfWork.GetRepository<Question>().GetAll().Where(q => !q.IsDeleted);
 
             if (!string.IsNullOrWhiteSpace(request.Search))
             {
@@ -25,8 +25,13 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                     (q.Explanation != null && q.Explanation.Contains(search)));
             }
 
-            return await query
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var item = await query
                 .OrderByDescending(q => q.CreatedAt)
+                .ThenBy(q => q.Id)
+                .Skip((request.page - 1) * request.pageSize)
+                .Take(request.pageSize)
                 .Select(q => new QuestionDto
                 {
                     Id = q.Id,
@@ -36,6 +41,11 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                     UpdatedAt = q.UpdatedAt
                 })
                 .ToListAsync(cancellationToken);
+            
+            return RequestResponse<PagedResultDto<QuestionDto>>.Ok
+                (new PagedResultDto<QuestionDto>(item, totalCount, request.page, request.pageSize));
+
+
         }
     }
 

@@ -3,11 +3,12 @@ using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
 using exam_system.Features.Shared;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
 {
-    // [Authorize(Roles = "Admin")]
+    //[Authorize(Roles = "Admin")]
     [ApiController]
     [Route("api/admin/questions")]
     public class AdminManageQuestionsController (IMediator mediator) : ControllerBase
@@ -49,9 +50,13 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
         // 4. Search: Question text /api/AdminManageQuestions?search=...
         [HttpGet]
         public async Task<IActionResult>SearchQuestions(
-            [FromQuery] string? search,CancellationToken cancellationToken)
+            [FromQuery] string? search,
+            CancellationToken cancellationToken,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 5)
         {
-            return Ok(await mediator.Send(new SearchQuestions(search), cancellationToken));
+            var response = await mediator.Send(new SearchQuestions(search, page, pageSize), cancellationToken);
+            return StatusCode(response.StatusCode, response);
         }
 
         // 5. Search by QuestionID /api/AdminManageQuestions/{id:guid}

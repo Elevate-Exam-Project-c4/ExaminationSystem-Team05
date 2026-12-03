@@ -1,7 +1,6 @@
 using exam_system;
 using exam_system.Persistence.Context;
 using exam_system.Common.Middleware;
-using exam_system.Features.Quizzes.AdminManageQuestions.Orchestrators;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -15,7 +14,6 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
-builder.Services.AddScoped<AdminManageQuestionsOrchestrator>();
 builder.Services.AddAuth(builder.Configuration);
 
 var app = builder.Build();

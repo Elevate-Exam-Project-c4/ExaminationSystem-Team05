@@ -1,6 +1,7 @@
 ﻿using exam_system.Common.Exceptions;
 using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageQuestions.Commands;
+using exam_system.Features.Quizzes.AdminManageQuestions.Extensions;
 using exam_system.Features.Shared;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
@@ -20,6 +21,11 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                     ["QuestionId"] = new[] { $"Question with ID {request.QuestionId} not found." }
                 });
 
+            if (await repo.GetAll().IsLockedAsync(request.QuestionId, cancellationToken))
+                return RequestResponse.Fail(409, new Dictionary<string, string[]>
+                {
+                    ["QuestionId"] = new[] { "Question is used in a published quiz or a quiz with attempts and cannot be modified." }
+                });
 
             question.Text = request.Text;
             question.Explanation = request.Explanation;
