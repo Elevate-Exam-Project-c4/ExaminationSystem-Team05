@@ -1,6 +1,7 @@
 using exam_system;
 using exam_system.Domain.Entities.Identity;
 using exam_system.Persistence.Context;
+using exam_system.Persistence.DataAccess.Abstraction;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -25,9 +26,10 @@ using (var scope = app.Services.CreateScope())
     var roleManager = sp.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
     await AppDbContextSeed.SeedRolesAsync(roleManager);
 
+    var unitOfWork = sp.GetRequiredService<IUnitOfWork>();
     var userManager = sp.GetRequiredService<UserManager<ApplicationUser>>();
     var config = sp.GetRequiredService<IConfiguration>();
-    await AppDbContextSeed.SeedAdminAsync(userManager, config);
+    await AppDbContextSeed.SeedAdminAsync(unitOfWork, userManager, config);
 }
 
 if (app.Environment.IsDevelopment())

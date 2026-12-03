@@ -2,6 +2,7 @@ using exam_system.Common.Behaviors;
 using exam_system.Common.Security;
 using exam_system.Domain.Constants;
 using exam_system.Domain.Entities.Identity;
+using exam_system.Features.Shared;
 using exam_system.Features.Shared.Email;
 using exam_system.Features.Shared.OTP;
 using exam_system.Features.Shared.RefreshTokenService;
@@ -86,31 +87,23 @@ public static class DependencyInjection
             .AddJwtBearer(Options => {
                 Options.Events = new JwtBearerEvents
                 {
-                    OnChallenge =  async ctx =>
+                    OnChallenge = async ctx =>
                     {
-                        ctx.HandleResponse();
-                        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                        ctx.Response.ContentType = "application/json";
-                        await ctx.Response.WriteAsJsonAsync(new
-                        {
-                            status = StatusCodes.Status401Unauthorized,
-                            error = "Unauthorized",
-                            message = "Missing or invalid authentication token."
-
-                        });
+                        ctx.HandleResponse(); 
+                        await WriteErrorAsync(
+                            ctx.HttpContext,
+                            StatusCodes.Status401Unauthorized,
+                            "Authentication",
+                            "Missing or invalid authentication token.");
                     },
-                    OnForbidden = async ctx => { 
-                    
-                        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
-                        ctx.Response.ContentType = "application/json";
-                        await ctx.Response.WriteAsJsonAsync(new
-                        {
-                            status = StatusCodes.Status403Forbidden,
-                            error = "Forbidden",
-                            message = "You do not have permission to access this resource."
-                        });
+                    OnForbidden = async ctx =>
+                    {
+                        await WriteErrorAsync(
+                            ctx.HttpContext,
+                            StatusCodes.Status403Forbidden,
+                            "Authorization",
+                            "You do not have permission to access this resource.");
                     }
-
                 };
             });
 
@@ -161,5 +154,18 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;
+    }
+
+    private static Task WriteErrorAsync(
+    HttpContext httpContext, int statusCode, string key, string message)
+    {
+        httpContext.Response.StatusCode = statusCode;
+
+        var response = RequestResponse.Fail(
+            statusCode,
+            new Dictionary<string, string[]> { [key] = [message] });
+
+        return httpContext.Response.WriteAsJsonAsync(
+            response, httpContext.RequestAborted);
     }
 }
