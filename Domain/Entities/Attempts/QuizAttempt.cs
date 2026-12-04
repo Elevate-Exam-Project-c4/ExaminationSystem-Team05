@@ -21,9 +21,6 @@ public class QuizAttempt : BaseEntity
     public bool? Passed { get; set; }
     public string QuizTitleSnapshot { get; set; } = string.Empty;
     public decimal PassScoreSnapshot { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; set; } 
-
     public Quiz Quiz { get; set; } = null!;
     public ICollection<AttemptQuestion> Questions { get; set; } = new List<AttemptQuestion>();
     public ICollection<AttemptAnswer> Answers { get; set; } = new List<AttemptAnswer>();

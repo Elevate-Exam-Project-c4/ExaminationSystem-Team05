@@ -1,4 +1,5 @@
 using exam_system;
+
 using exam_system.Common.Behaviors;
 using exam_system.Persistence.DataAccess.Abstraction;
 using exam_system.Persistence.DataAccess.Implementation;
@@ -10,6 +11,13 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Reflection;
 using System.Text;
+
+using exam_system.Domain.Entities.Identity;
+using exam_system.Persistence.Context;
+
+using Microsoft.AspNetCore.Identity;
+
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +36,7 @@ builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>));
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
 builder.Services.AddPersistence(builder.Configuration);
+
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services
@@ -59,7 +68,23 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddAuth(builder.Configuration);
+
+
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var sp = scope.ServiceProvider;
+
+    var roleManager = sp.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+    await AppDbContextSeed.SeedRolesAsync(roleManager);
+
+    var unitOfWork = sp.GetRequiredService<IUnitOfWork>();
+    var userManager = sp.GetRequiredService<UserManager<ApplicationUser>>();
+    var config = sp.GetRequiredService<IConfiguration>();
+    await AppDbContextSeed.SeedAdminAsync(unitOfWork, userManager, config);
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -68,6 +93,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

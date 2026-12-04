@@ -20,6 +20,6 @@ public class TransactionBehavior<TRequest, TResponse>(IUnitOfWork unitOfWork)
                 await unitOfWork.SaveChangesAsync(ct);
 
             return response;
-        }, ct);
+        }, ct,request.TransactionIsolationLevel);
     }
 }
