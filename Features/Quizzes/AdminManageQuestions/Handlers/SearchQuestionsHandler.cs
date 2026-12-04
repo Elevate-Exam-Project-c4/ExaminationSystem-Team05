@@ -39,14 +39,16 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                     Text = q.Text,
                     Explanation = q.Explanation,
                     CreatedAt = q.CreatedAt,
-                    UpdatedAt = q.UpdatedAt
+                    UpdatedAt = q.UpdatedAt,
+                    UsageCount = q.QuizQuestions.Count(link => !link.IsDeleted && !link.Quiz.IsDeleted),
+                    IsConfigured =
+                        q.QuestionOptions.Count(o => !o.IsDeleted && !o.Option.IsDeleted) >= 2 &&
+                        q.QuestionOptions.Count(o => !o.IsDeleted && !o.Option.IsDeleted && o.IsCorrect) == 1
                 })
                 .ToListAsync(cancellationToken);
 
             return RequestResponse<PagedResultDto<QuestionDto>>.Ok
                 (new PagedResultDto<QuestionDto>(item, totalCount, request.page, request.pageSize));
-
-
 
         }
     }

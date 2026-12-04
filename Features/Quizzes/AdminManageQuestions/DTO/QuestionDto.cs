@@ -7,5 +7,7 @@
         public string? Explanation { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
+        public int UsageCount { get; set; }
+        public bool IsConfigured { get; set; }
     }
 }
