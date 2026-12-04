@@ -13,7 +13,7 @@ namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Validators
             RuleFor(x => x.Questions)
                 .Cascade(CascadeMode.Stop)
                 .NotNull().WithMessage("Questions list is required.")
-                .Must(questions => questions.All(q => q.QuestionId != Guid.Empty))
+                .Must(questions => questions.All(q => q is not null && q.QuestionId != Guid.Empty))
                 .WithMessage("All questions must have a valid QuestionId.")
                 .Must(questions => questions.Select(q => q.QuestionId).Distinct().Count() == questions.Count)
                 .WithMessage("Duplicate QuestionId values are not allowed.")
