@@ -61,9 +61,10 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
 
         // 5. Search by QuestionID /api/AdminManageQuestions/{id:guid}
         [HttpGet("{id:guid}")]
-        public async Task<IActionResult> GetQuestion(Guid id,CancellationToken cancellationToken)
+        public async Task<IActionResult> GetQuestion(Guid id, CancellationToken cancellationToken)
         {
-            return Ok(await mediator.Send(new GetQuestion(id), cancellationToken));
+            var response = await mediator.Send(new GetQuestion(id), cancellationToken);
+            return StatusCode(response.StatusCode, response);
         }
     }
 }

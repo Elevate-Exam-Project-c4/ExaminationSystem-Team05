@@ -7,8 +7,13 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Validators
     {
         public SearchQuestionsValidator()
         {
-            RuleFor(x => x.page).GreaterThan(0).WithMessage("Page number must be greater than 0.");
-            RuleFor(x => x.pageSize).GreaterThan(0).WithMessage("Page size must be greater than 0.");
+            RuleFor(x => x.page).GreaterThanOrEqualTo(1);
+
+            RuleFor(x => x.pageSize).InclusiveBetween(1, 100);
+
+            RuleFor(x => x)
+                .Must(x => ((long)x.page - 1) * x.pageSize <= int.MaxValue)
+                .WithMessage("The requested pagination offset is invalid.");
         }
     }
 }

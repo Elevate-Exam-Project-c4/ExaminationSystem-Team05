@@ -9,10 +9,14 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Extensions
         public static Task<bool>IsLockedAsync(
             this IQueryable<Question>questions, Guid questionId, CancellationToken cancellationToken)
         {
-             return questions.Where(q => q.Id == questionId)
-                .AnyAsync(q => q.QuizQuestions.Any(QuizQuestions => !QuizQuestions.IsDeleted && 
-                !QuizQuestions.Quiz.IsDeleted &&(QuizQuestions.Quiz.Status==QuizStatus.Published
-                || QuizQuestions.Quiz.Attempts.Any(a=>!a.IsDeleted))), cancellationToken);
+            return questions
+                .Where(q => q.Id == questionId)
+                .AnyAsync(q => q.QuizQuestions.Any(link =>
+                    !link.IsDeleted &&
+                    !link.Quiz.IsDeleted &&
+                    (link.Quiz.Status == QuizStatus.Published ||
+                     link.Quiz.Attempts.Any())),
+                    cancellationToken);
         }
     }
 }
