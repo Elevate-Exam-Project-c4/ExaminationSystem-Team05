@@ -1,4 +1,4 @@
-﻿
+
 using exam_system.Features.BaseControllers;
 using exam_system.Features.Diplomas.AdminCreateDiploma.Commands;
 using exam_system.Features.Diplomas.AdminCreateDiploma.DTOs;
@@ -13,18 +13,18 @@ namespace exam_system.Features.Diplomas.AdminCreateDiploma.Controllers
     {
 
         [HttpPost]
-        public async Task<ActionResult<EndpointResponse>> Create(AdminCreateDiplomaViewModel adminCreateDiplomaViewModel)
+        public async Task<ActionResult<EndpointResponse<Guid>>> Create(AdminCreateDiplomaViewModel adminCreateDiplomaViewModel, CancellationToken cancellationToken)
         {
             var dto = new AdminCreateDiplomaDTO(adminCreateDiplomaViewModel.Title,adminCreateDiplomaViewModel.Description);
-            var result = await mediator.Send(new AdminCreateDiplomaCommand(dto));
+            var result = await mediator.Send(new AdminCreateDiplomaCommand(dto), cancellationToken);
             if (!result.Success)
             {
                 return StatusCode(
                     result.StatusCode,
-                    EndpointResponse<AdminCreateDiplomaViewModel>.Fail(result.StatusCode, "Failed to retrieve diploma", result.Errors)
+                    EndpointResponse<Guid>.Fail(result.StatusCode, "Failed to create diploma", result.Errors)
                     );
             }
-            return EndpointResponse.Ok();
+            return StatusCode(result.StatusCode, EndpointResponse<Guid>.Ok(result.Data, result.StatusCode, "Diploma created."));
         }
     }
 }

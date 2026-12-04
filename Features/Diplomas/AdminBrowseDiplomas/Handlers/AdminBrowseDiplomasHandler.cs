@@ -1,4 +1,4 @@
-﻿using exam_system.Domain.Entities.Diplomas;
+using exam_system.Domain.Entities.Diplomas;
 using exam_system.Features.Diplomas.AdminBrowseDiplomas.DTOS;
 using exam_system.Features.Diplomas.AdminBrowseDiplomas.Queries;
 using exam_system.Features.Shared;
@@ -15,11 +15,12 @@ namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Handlers
         public async Task<RequestResponse<PaginatedResult<AdminBrowseDiplomaDto>>> Handle(AdminBrowseDiplomasQuery request, CancellationToken cancellationToken)
         {
             var pageIndex = request.PaginationDTO.PageIndex;
-            if (pageIndex < 1) pageIndex = 1;
+
 
             var pageSize = request.PaginationDTO.PageSize;
-            if (pageSize < 1) pageSize = 1;
-            if (pageSize > MaxPageSize) pageSize = MaxPageSize;
+
+            if (pageIndex < 1 || pageSize < 1 || pageSize > MaxPageSize || ((long)pageIndex - 1) * pageSize > int.MaxValue)
+                return RequestResponse<PaginatedResult<AdminBrowseDiplomaDto>>.Fail(400);
 
              
 

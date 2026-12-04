@@ -6,17 +6,20 @@ using exam_system.Features.Diplomas.BrowseDiplomas.ViewModels;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.SharedDTO;
 using MediatR;
+using exam_system.Features.Shared.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Diplomas.BrowseDiplomas.Controllers
 {
+    [Authorize(Policy = "OnlyStudent")]
     public class BrowseDiplomasController(IMediator mediator) : BaseController
     {
         [HttpGet]
-        public async Task<ActionResult<EndpointResponse<PaginatedResult<BrowseDiplomasViewModel>>>> GetAll([FromQuery] PaginationDTO request)
+        public async Task<ActionResult<EndpointResponse<PaginatedResult<BrowseDiplomasViewModel>>>> GetAll([FromQuery] PaginationDTO request, CancellationToken cancellationToken)
         {
-            var dto = new PaginationDTO(request.PageIndex, request.PageSize);
-            var result = await mediator.Send(new BrowseDiplomasQuery(dto));
+            if (!User.TryGetUserId(out var studentId)) return Unauthorized(EndpointResponse.Fail(401, "Invalid student identity."));
+            var result = await mediator.Send(new BrowseDiplomasQuery(studentId, request.PageIndex, request.PageSize), cancellationToken);
 
             if (!result.Success)
             {
