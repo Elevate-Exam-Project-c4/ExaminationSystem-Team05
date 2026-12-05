@@ -1,4 +1,4 @@
-﻿using exam_system.Features.Quizzes.AdminManageQuestions.Commands;
+using exam_system.Features.Quizzes.AdminManageQuestions.Commands;
 using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
 using exam_system.Features.Shared;
@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
 {
-    //[Authorize(Roles = "Admin")]
+    [Authorize(Policy = "OnlyAdmin")]
     [ApiController]
     [Route("api/admin/questions")]
     public class AdminManageQuestionsController (IMediator mediator) : ControllerBase

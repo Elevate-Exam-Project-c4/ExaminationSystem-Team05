@@ -1,4 +1,4 @@
-﻿using exam_system.Common.Enums;
+using exam_system.Common.Enums;
 using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Commands;
 using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.DTO;
@@ -55,23 +55,15 @@ namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Handlers
                 });
 
             var now = DateTime.UtcNow;
-            var requestedSet = requestedIds.ToHashSet();
-
-            var tempIndex = -1;
+            // Release all active order-index slots without violating the non-negative check constraint.
+            // The transaction pipeline commits only after the final membership is persisted.
             foreach (var link in quiz.QuizQuestions.Where(l => !l.IsDeleted))
             {
-                if (!requestedSet.Contains(link.QuestionId))
-                {
-                    link.IsDeleted = true;
-                    link.DeletedAt = now;
-                    link.UpdatedAt = now;
-                }
-                else
-                {
-                    link.OrderIndex = tempIndex--;
-                    link.UpdatedAt = now;
-                }
+                link.IsDeleted = true;
+                link.DeletedAt = now;
+                link.UpdatedAt = now;
             }
+
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
 
