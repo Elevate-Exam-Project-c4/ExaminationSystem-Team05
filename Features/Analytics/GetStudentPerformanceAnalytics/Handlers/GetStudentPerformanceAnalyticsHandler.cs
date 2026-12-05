@@ -1,4 +1,4 @@
-﻿using exam_system.Common.Enums;
+using exam_system.Common.Enums;
 using exam_system.Domain.Entities.Attempts;
 using exam_system.Features.Analytics.GetStudentPerformanceAnalytics.DTOs;
 using exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Queries;
@@ -6,17 +6,21 @@ using exam_system.Features.Shared;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using static System.Runtime.InteropServices.JavaScript.JSType;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Handlers
 {
     public class GetStudentPerformanceAnalyticsHandler : IRequestHandler<GetStudentPerformanceAnalyticsQuery, RequestResponse<StudentPerformanceAnalyticsDto>>
     {
         private readonly IGenericRepository<QuizAttempt> _repository;
+        private readonly IMemoryCache _cache;
 
-        public GetStudentPerformanceAnalyticsHandler(IGenericRepository<QuizAttempt> repository)
+        public GetStudentPerformanceAnalyticsHandler(
+            IGenericRepository<QuizAttempt> repository,
+            IMemoryCache cache)
         {
             _repository = repository;
+            _cache = cache;
         }
         public async Task<RequestResponse<StudentPerformanceAnalyticsDto>> Handle(GetStudentPerformanceAnalyticsQuery request, CancellationToken cancellationToken)
         {
@@ -46,7 +50,19 @@ namespace exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Handlers
                         }
                     });
             }
-            //2. Access Attempt entity using the injected repository.
+            // 2. Check in-memory cache before executing aggregation queries.
+            var diplomaKey = request.DiplomaId?.ToString("D") ?? "all";
+            var startKey = request.StartDate?.ToString("O") ?? "none";
+            var endKey = request.EndDate?.ToString("O") ?? "none";
+            var cacheKey = $"student-performance:{diplomaKey}:{startKey}:{endKey}";
+
+            if (_cache.TryGetValue<StudentPerformanceAnalyticsDto>(cacheKey, out var cachedResult) &&
+                cachedResult is not null)
+            {
+                return RequestResponse<StudentPerformanceAnalyticsDto>.Ok(cachedResult);
+            }
+
+            // 3. Access Attempt entity using the injected repository.
             var attempts = _repository.GetAll().AsNoTracking().Where(a => !a.IsDeleted);
             // Apply Diploma filter
             if (request.DiplomaId.HasValue)
@@ -164,6 +180,11 @@ namespace exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Handlers
 
                 DailyAttemptCounts = dailyAttemptCounts
             };
+
+            _cache.Set(
+                cacheKey,
+                result,
+                TimeSpan.FromMinutes(10));
 
             return RequestResponse<StudentPerformanceAnalyticsDto>.Ok(result);
 

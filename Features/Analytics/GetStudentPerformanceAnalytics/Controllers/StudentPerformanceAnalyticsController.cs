@@ -1,4 +1,4 @@
-﻿using exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Queries;
+using exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Queries;
 using exam_system.Features.Analytics.GetStudentPerformanceAnalytics.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
@@ -18,21 +18,23 @@ namespace exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Controll
             _mediator = mediator;
         }
 
+       
         [HttpGet]
         public async Task<ActionResult<EndpointResponse<StudentPerformanceAnalyticsViewModel>>>
         GetStudentPerformanceAnalytics(
-            [FromQuery] DateTime? startDateUtc,
-            [FromQuery] DateTime? endDateUtc,
-            [FromQuery] Guid? diplomaId)
+            [FromQuery] DateTimeOffset? startDateUtc,
+            [FromQuery] DateTimeOffset? endDateUtc,
+            [FromQuery] Guid? diplomaId,
+            CancellationToken cancellationToken = default)
         {
-            // 1. Send Query to Handler
+            // 1. Normalize timestamps to UTC and send Query to Handler
             var query = new GetStudentPerformanceAnalyticsQuery(
-                startDateUtc,
-                endDateUtc,
+                startDateUtc?.UtcDateTime,
+                endDateUtc?.UtcDateTime,
                 diplomaId
             );
 
-            var response = await _mediator.Send(query);
+            var response = await _mediator.Send(query, cancellationToken);
 
             // 2. Handle Failure
             if (!response.Success)
