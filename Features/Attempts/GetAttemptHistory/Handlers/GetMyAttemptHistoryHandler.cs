@@ -21,15 +21,19 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
         {
             var offset = checked((int)(((long)request.PageNumber - 1) * request.PageSize));
 
-            // Get student's attempts.
-            var attemptsQuery = _repository.GetAll().AsNoTracking()
-                .Where(a => a.StudentId == request.StudentId && !a.IsDeleted);
+            // All non-deleted attempts (used for quiz-wide review eligibility).
+            var allAttempts = _repository.GetAll().AsNoTracking()
+                .Where(a => !a.IsDeleted);
+
+            // Current student's non-deleted attempts.
+            var studentAttempts = allAttempts
+                .Where(a => a.StudentId == request.StudentId);
 
             // Total count before pagination.
-            var totalCount = await attemptsQuery.CountAsync(cancellationToken);
+            var totalCount = await studentAttempts.CountAsync(cancellationToken);
 
-            // Project only required fields for the requested page and compute BestScore & unfinalized status in DB.
-            var page = await attemptsQuery
+            // Project only required fields for the requested page and compute BestScore & quiz-wide unfinalized status in DB.
+            var page = await studentAttempts
                 .OrderByDescending(a => a.StartTime)
                 .ThenByDescending(a => a.Id)
                 .Skip(offset)
@@ -39,19 +43,22 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
                     a.Id,
                     a.QuizId,
                     a.QuizTitleSnapshot,
+                    DiplomaId = a.Quiz.DiplomaId,
+                    DiplomaTitle = a.Quiz.Diploma.Title,
                     a.Status,
+                    a.Deadline,
                     a.SubmittedAt,
                     a.Score,
                     a.Passed,
                     a.QuizEndDateSnapshot,
                     a.QuizDurationMinutesSnapshot,
-                    BestScore = attemptsQuery
+                    BestScore = studentAttempts
                         .Where(b =>
                             b.QuizId == a.QuizId &&
                             b.Status != AttemptStatus.InProgress &&
                             b.Score.HasValue)
                         .Max(b => b.Score),
-                    HasUnfinalizedAttempts = attemptsQuery
+                    HasUnfinalizedAttempts = allAttempts
                         .Any(b =>
                             b.QuizId == a.QuizId &&
                             b.Status == AttemptStatus.InProgress)
@@ -64,6 +71,8 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
             var items = page.Select(a =>
             {
                 var isActive = a.Status == AttemptStatus.InProgress;
+                var canResume = isActive && nowUtc < a.Deadline;
+
                 DateTime? reviewReleaseAt =
                     a.QuizEndDateSnapshot.HasValue && a.QuizDurationMinutesSnapshot.HasValue
                         ? a.QuizEndDateSnapshot.Value.AddMinutes(a.QuizDurationMinutesSnapshot.Value)
@@ -80,12 +89,15 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
                     AttemptId = a.Id,
                     QuizId = a.QuizId,
                     QuizTitle = a.QuizTitleSnapshot,
+                    DiplomaId = a.DiplomaId,
+                    DiplomaTitle = a.DiplomaTitle,
                     SubmittedAt = isActive ? null : a.SubmittedAt,
                     Score = isActive ? null : a.Score,
                     Status = a.Status.ToString(),
                     Passed = isActive ? null : a.Passed,
                     BestScore = a.BestScore,
                     CanReview = canReview,
+                    CanResume = canResume,
                     ReviewReleaseAt = reviewReleaseAt
                 };
             }).ToList();

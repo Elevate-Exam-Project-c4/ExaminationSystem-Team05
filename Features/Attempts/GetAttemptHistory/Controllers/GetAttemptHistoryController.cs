@@ -1,4 +1,4 @@
-﻿using exam_system.Features.Attempts.GetAttemptHistory.Orchestrators;
+using exam_system.Features.Attempts.GetAttemptHistory.Orchestrators;
 using exam_system.Features.Attempts.GetAttemptHistory.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
@@ -44,12 +44,15 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Controllers
                 AttemptId = a.AttemptId,
                 QuizId = a.QuizId,
                 QuizTitle = a.QuizTitle,
+                DiplomaId = a.DiplomaId,
+                DiplomaTitle = a.DiplomaTitle,
                 SubmittedAt = a.SubmittedAt,
                 Score = a.Score,
                 Status = a.Status,
                 Passed = a.Passed,
                 BestScore = a.BestScore,
                 CanReview = a.CanReview,
+                CanResume = a.CanResume,
                 ReviewReleaseAt = a.ReviewReleaseAt
             }).ToList();
 

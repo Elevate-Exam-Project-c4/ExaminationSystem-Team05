@@ -8,6 +8,10 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.ViewModels
 
         public string QuizTitle { get; set; } = string.Empty;
 
+        public Guid DiplomaId { get; set; }
+
+        public string DiplomaTitle { get; set; } = string.Empty;
+
         public string Status { get; set; } = string.Empty;
 
         public decimal? Score { get; set; }
@@ -19,6 +23,8 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.ViewModels
         public bool? Passed { get; set; }
 
         public bool CanReview { get; set; }
+
+        public bool CanResume { get; set; }
 
         public DateTime? ReviewReleaseAt { get; set; }
     }
