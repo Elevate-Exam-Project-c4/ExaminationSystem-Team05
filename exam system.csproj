@@ -37,6 +37,8 @@
   <ItemGroup>
     <Folder Include="Common\Exceptions\" />
     <Folder Include="Common\Middleware\" />
+    <Folder Include="Features\Identity\VerifyEmailOtp\Orchestrators\" />
+    <Folder Include="Features\Identity\VerifyEmailOtp\Queries\" />
     <Folder Include="Migrations\" />
     <Folder Include="Persistence\DataAccess\" />
   </ItemGroup>
