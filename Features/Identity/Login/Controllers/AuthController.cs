@@ -2,12 +2,10 @@ using exam_system.Features.Identity.Login.Commands;
 using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Identity.Login.ViewModels;
 using exam_system.Features.Shared;
-using exam_system.Features.Shared.Token;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
 
 namespace exam_system.Features.Identity.Login.Controllers
 {
