@@ -1,6 +1,7 @@
 using exam_system;
 using exam_system.Domain.Entities.Identity;
 using exam_system.Persistence.Context;
+using exam_system.Common.Middleware;
 using exam_system.Persistence.DataAccess.Abstraction;
 using FluentValidation;
 using MediatR;
@@ -43,6 +44,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.MapControllers();
 
 app.Run();

@@ -45,6 +45,7 @@
     <Folder Include="Common\Exceptions\" />
     <Folder Include="Common\Middleware\" />
     <Folder Include="Migrations\" />
+    <Folder Include="Migrations\" />
     <Folder Include="Persistence\DataAccess\" />
   </ItemGroup>
 
