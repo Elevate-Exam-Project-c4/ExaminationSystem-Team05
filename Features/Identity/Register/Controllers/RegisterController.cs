@@ -3,12 +3,14 @@ using exam_system.Features.Identity.Register.DTOs;
 using exam_system.Features.Identity.Register.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Identity.Register.Controllers;
 
 [ApiController]
 [Route("api/auth")]
+[AllowAnonymous]
 public class RegisterController(IMediator mediator) : ControllerBase
 {
     [HttpPost("register")]

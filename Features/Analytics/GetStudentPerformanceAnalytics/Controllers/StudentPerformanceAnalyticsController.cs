@@ -2,11 +2,13 @@ using exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Queries;
 using exam_system.Features.Analytics.GetStudentPerformanceAnalytics.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Controllers
 {
+    [Authorize(Policy = "OnlyAdmin")]
     [Route("api/[controller]")]
     [ApiController]
     public class StudentPerformanceAnalyticsController : ControllerBase

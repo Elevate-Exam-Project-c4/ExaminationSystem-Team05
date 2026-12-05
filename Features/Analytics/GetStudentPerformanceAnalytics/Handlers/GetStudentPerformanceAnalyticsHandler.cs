@@ -50,6 +50,23 @@ namespace exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Handlers
                         }
                     });
             }
+            // The requested range is half-open [start, end). Bound the number of daily buckets.
+            const int maxReportDays = 366;
+            if (request.StartDate.HasValue)
+            {
+                var firstDay = DateOnly.FromDateTime(request.StartDate.Value);
+                var lastDay = DateOnly.FromDateTime(request.EndDate!.Value.AddTicks(-1));
+                var bucketCount = lastDay.DayNumber - firstDay.DayNumber + 1;
+                if (bucketCount > maxReportDays)
+                {
+                    return RequestResponse<StudentPerformanceAnalyticsDto>.Fail(
+                        400, new Dictionary<string, string[]>
+                        {
+                            ["DateRange"] = new[] { "The requested date range must not exceed 366 UTC calendar days." }
+                        });
+                }
+            }
+
             // 2. Check in-memory cache before executing aggregation queries.
             var diplomaKey = request.DiplomaId?.ToString("D") ?? "all";
             var startKey = request.StartDate?.ToString("O") ?? "none";
@@ -139,23 +156,20 @@ namespace exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Handlers
 
             if (request.StartDate.HasValue)
             {
-                var currentDate = request.StartDate.Value.Date;
-                var endDate = request.EndDate!.Value;
+                var firstDay = DateOnly.FromDateTime(request.StartDate.Value);
+                var lastDay = DateOnly.FromDateTime(request.EndDate!.Value.AddTicks(-1));
 
-                while (currentDate < endDate)
+                for (var dayNumber = firstDay.DayNumber; dayNumber <= lastDay.DayNumber; dayNumber++)
                 {
-                    dailyCounts.TryGetValue(
-                        currentDate,
-                        out var attemptCount);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var day = DateOnly.FromDayNumber(dayNumber);
+                    dailyCounts.TryGetValue(day.ToDateTime(TimeOnly.MinValue), out var attemptCount);
 
-                    dailyAttemptCounts.Add(
-                        new DailyAttemptCountDto
-                        {
-                            Date = DateOnly.FromDateTime(currentDate),
-                            AttemptCount = attemptCount
-                        });
-
-                    currentDate = currentDate.AddDays(1);
+                    dailyAttemptCounts.Add(new DailyAttemptCountDto
+                    {
+                        Date = day,
+                        AttemptCount = attemptCount
+                    });
                 }
             }
             else
