@@ -24,6 +24,9 @@ public class QuizAttemptConfiguration : IEntityTypeConfiguration<QuizAttempt>
             table.HasCheckConstraint(
                 "CK_QuizAttempts_Deadline_After_StartTime",
                 "[Deadline] > [StartTime]");
+            table.HasCheckConstraint(
+                "CK_QuizAttempts_QuizDurationMinutesSnapshot",
+                "[QuizDurationMinutesSnapshot] IS NULL OR [QuizDurationMinutesSnapshot] > 0");
         });
         builder.HasKey(a => a.Id);
         builder.Property(a => a.IsDeleted).HasDefaultValue(false);
