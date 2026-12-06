@@ -12,8 +12,10 @@ namespace exam_system.Features.Identity.VerifyEmailOtp.Validators
                 .NotEmpty().WithMessage("Email is required.")
                 .EmailAddress().WithMessage("Invalid email format.");
             RuleFor(x => x.Otp)
+                .Cascade(CascadeMode.Stop)
                 .NotEmpty().WithMessage("OTP is required.")
-                .Length(6).WithMessage("OTP must be 6 characters long.");
+                .Matches(@"\A[0-9]{6}\z")
+                .WithMessage("OTP must contain exactly six digits.");
         }
     }
 }

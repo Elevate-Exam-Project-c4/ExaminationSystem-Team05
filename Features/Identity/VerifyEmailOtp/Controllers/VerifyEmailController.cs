@@ -1,5 +1,6 @@
 ﻿using exam_system.Features.Identity.VerifyEmailOtp;
 using exam_system.Features.Identity.VerifyEmailOtp.Commands;
+using exam_system.Features.Shared;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,8 +21,11 @@ public class VerifyEmailOtpController(IMediator mediator) : ControllerBase
     {
         var result = await mediator.Send(new VerifyEmailOtpCommand(request.Email, request.Otp), ct);
 
-        return result.Success
-            ? Ok(result)
-            : StatusCode(result.StatusCode, result);
+        if (!result.Success)
+            return StatusCode(result.StatusCode,
+                EndpointResponse.Fail(result.StatusCode, "Verification failed", result.Errors));
+
+        return StatusCode(result.StatusCode,
+            EndpointResponse.Ok(result.StatusCode, "Email verification completed."));
     }
 }
