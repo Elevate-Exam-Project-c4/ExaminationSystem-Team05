@@ -1,4 +1,4 @@
-﻿using exam_system.Common.Exceptions;
+using exam_system.Common.Exceptions;
 using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageQuestions.Commands;
 using exam_system.Features.Quizzes.AdminManageQuestions.Extensions;
@@ -11,13 +11,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
-    public class DeleteQuestionHandler(IUnitOfWork unitOfWork) : IRequestHandler<DeleteQuestion, RequestResponse>
+    public class DeleteQuestionHandler(IGenericRepository<Question> questionRepo, IUnitOfWork unitOfWork) : IRequestHandler<DeleteQuestion, RequestResponse>
     {
         public Task<RequestResponse> Handle(DeleteQuestion request, CancellationToken cancellationToken)
              => unitOfWork.ExecuteInTransactionAsync(async () =>
              {
                  var now = DateTime.UtcNow;
-                 var repo = unitOfWork.GetRepository<Question>();
+                 var repo = questionRepo;
 
                  var question = await repo.GetAll()
                      .AsTracking()

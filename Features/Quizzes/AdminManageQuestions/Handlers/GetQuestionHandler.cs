@@ -1,4 +1,4 @@
-﻿using exam_system.Common.Exceptions;
+using exam_system.Common.Exceptions;
 using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
@@ -10,12 +10,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
-    public class GetQuestionHandler (IUnitOfWork unitOfWork): IRequestHandler<GetQuestion,RequestResponse<QuestionDto>>
+    public class GetQuestionHandler(IGenericRepository<Question> questionRepo): IRequestHandler<GetQuestion,RequestResponse<QuestionDto>>
     {
-       
+
         public async Task<RequestResponse<QuestionDto>> Handle(GetQuestion request, CancellationToken cancellationToken)
         {
-            var question = await unitOfWork.GetRepository<Question>().GetAll()
+            var question = await questionRepo.GetAll()
                 .Where(q => q.Id == request.QuestionId && !q.IsDeleted )
                 .Select(q => new QuestionDto
                 {

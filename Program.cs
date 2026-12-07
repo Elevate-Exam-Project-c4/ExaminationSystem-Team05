@@ -1,12 +1,22 @@
 using exam_system;
+using exam_system.Common.Behaviors;
 using exam_system.Domain.Entities.Identity;
 using exam_system.Persistence.Context;
 using exam_system.Common.Middleware;
 using exam_system.Persistence.DataAccess.Abstraction;
+using exam_system.Persistence.DataAccess.Implementation;
+using exam_system.Persistence.DataAccess.ProposalForDAL.Abstarction;
+using exam_system.Persistence.DataAccess.ProposalForDAL.Implementation;
 using FluentValidation;
 using MediatR;
-using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using System.Reflection;
+using System.Text;
+using exam_system.Domain.Entities.Identity;
+using exam_system.Persistence.Context;
+using Microsoft.AspNetCore.Identity;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +27,8 @@ builder.Services.AddMemoryCache();
 builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 builder.Services.AddPersistence(builder.Configuration);
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddAuthorization();
 builder.Services.AddAuth(builder.Configuration);
 
 var app = builder.Build();
@@ -41,7 +53,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+
 app.UseRateLimiter();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
