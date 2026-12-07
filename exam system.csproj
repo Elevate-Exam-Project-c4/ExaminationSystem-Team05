@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
@@ -33,12 +33,22 @@
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
 		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
 	</ItemGroup>
+  <ItemGroup>
+    <Compile Remove="exam_system.Tests\**" />
+    <Content Remove="exam_system.Tests\**" />
+    <EmbeddedResource Remove="exam_system.Tests\**" />
+    <None Remove="exam_system.Tests\**" />
+  </ItemGroup>
 
-	<ItemGroup>
-		<Folder Include="Common\Exceptions\" />
-		<Folder Include="Common\Middleware\" />
-		<Folder Include="Migrations\" />
-		<Folder Include="Persistence\DataAccess\" />
-	</ItemGroup>
+  <ItemGroup>
+    <Folder Include="Common\Exceptions\" />
+    <Folder Include="Common\Middleware\" />
+    <Folder Include="Features\Identity\VerifyEmailOtp\Orchestrators\" />
+    <Folder Include="Features\Identity\VerifyEmailOtp\Queries\" />
+    <Folder Include="Migrations\" />
+    <Folder Include="Migrations\" />
+    <Folder Include="Persistence\DataAccess\" />
+  </ItemGroup>
+
 
 </Project>

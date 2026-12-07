@@ -1,5 +1,8 @@
 using exam_system;
 using exam_system.Common.Behaviors;
+using exam_system.Domain.Entities.Identity;
+using exam_system.Persistence.Context;
+using exam_system.Common.Middleware;
 using exam_system.Persistence.DataAccess.Abstraction;
 using exam_system.Persistence.DataAccess.Implementation;
 using exam_system.Persistence.DataAccess.ProposalForDAL.Abstarction;
@@ -20,6 +23,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddMemoryCache();
 builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 builder.Services.AddPersistence(builder.Configuration);
@@ -56,6 +60,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.MapControllers();
 
 app.Run();
