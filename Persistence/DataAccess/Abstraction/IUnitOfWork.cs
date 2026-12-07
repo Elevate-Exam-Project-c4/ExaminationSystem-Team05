@@ -6,11 +6,8 @@ namespace exam_system.Persistence.DataAccess.Abstraction;
 
 public interface IUnitOfWork
 {
-
     public Task<int>  SaveChangesAsync(CancellationToken cancellationToken = default);
 
-    IGenericRepository<TEntity> GetRepository<TEntity>()
-        where TEntity : BaseEntity;
     void ClearChangeTracker();
 
 

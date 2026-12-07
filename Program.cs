@@ -1,5 +1,4 @@
 using exam_system;
-
 using exam_system.Common.Behaviors;
 using exam_system.Persistence.DataAccess.Abstraction;
 using exam_system.Persistence.DataAccess.Implementation;
@@ -11,12 +10,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Reflection;
 using System.Text;
-
 using exam_system.Domain.Entities.Identity;
 using exam_system.Persistence.Context;
-
 using Microsoft.AspNetCore.Identity;
-
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,25 +20,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
 builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
-builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
-
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
-
-builder.Services.AddValidatorsFromAssembly(
-    Assembly.GetExecutingAssembly());
-builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>));
-builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
-
 builder.Services.AddPersistence(builder.Configuration);
-
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-
 builder.Services.AddAuthorization();
-
 builder.Services.AddAuth(builder.Configuration);
-
 
 var app = builder.Build();
 
@@ -66,6 +49,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
 
 app.UseRateLimiter();
 

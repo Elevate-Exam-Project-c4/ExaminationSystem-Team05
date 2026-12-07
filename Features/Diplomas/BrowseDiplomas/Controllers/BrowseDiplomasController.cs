@@ -4,8 +4,12 @@ using exam_system.Features.Diplomas.BrowseDiplomas.ViewModels;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.SharedDTO;
 using MediatR;
+
+using exam_system.Features.Shared.Extensions;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using exam_system.Features.Diplomas.BrowseDiplomas.Queries;
 
 namespace exam_system.Features.Diplomas.BrowseDiplomas.Controllers
 {
@@ -14,7 +18,10 @@ namespace exam_system.Features.Diplomas.BrowseDiplomas.Controllers
         [HttpGet]
         public async Task<ActionResult<EndpointResponse<PaginatedResult<BrowseDiplomasViewModel>>>> GetAll([FromQuery] PaginationDTO request, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new BrowseDiplomasOrchestrator(request), cancellationToken);
+
+            if (!User.TryGetUserId(out var studentId)) return Unauthorized(EndpointResponse.Fail(401, "Invalid student identity."));
+            var result = await mediator.Send(new BrowseDiplomasQuery(studentId, request.PageIndex, request.PageSize), cancellationToken);
+
 
             if (!result.Success)
             {

@@ -1,4 +1,4 @@
-﻿using exam_system.Domain.Entities.Diplomas;
+using exam_system.Domain.Entities.Diplomas;
 using exam_system.Features.Diplomas.AdminDeleteDiploma.Commands;
 using exam_system.Features.Shared;
 using exam_system.Persistence.DataAccess.Abstraction;
@@ -13,7 +13,7 @@ namespace exam_system.Features.Diplomas.AdminDeleteDiploma.Handlers
         {
             var DiplomaId = request.DiplomaId;
             var diploma = await diplomaRepo.GetByIdAsync(DiplomaId);
-            if (diploma is null)
+            if (diploma is null || diploma.IsDeleted)
                 return RequestResponse.Fail(StatusCodes.Status404NotFound);
             var diplomaEnrollment = await diplomaRepo.GetAll()
                 .Where(w=>w.Id==DiplomaId)
@@ -24,6 +24,8 @@ namespace exam_system.Features.Diplomas.AdminDeleteDiploma.Handlers
                 return RequestResponse.Fail(StatusCodes.Status409Conflict);
 
             diploma.IsDeleted = true;
+            diploma.DeletedAt = DateTime.UtcNow;
+            diploma.UpdatedAt = diploma.DeletedAt.Value;
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 

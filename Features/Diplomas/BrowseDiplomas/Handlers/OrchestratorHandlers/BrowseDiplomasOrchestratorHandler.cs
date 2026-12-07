@@ -16,7 +16,8 @@ namespace exam_system.Features.Diplomas.BrowseDiplomas.Handlers.OrchestratorHand
             if (studentId is null)
                 return RequestResponse<PaginatedResult<BrowseDiplomasDTO>>.Fail();
 
-            return await mediator.Send(new BrowseDiplomasQuery(request.PaginationDTO, studentId.Value), cancellationToken);
+            return await mediator.Send(new BrowseDiplomasQuery(studentId.Value,request.PaginationDTO.PageSize,request.PaginationDTO.PageIndex ), 
+                cancellationToken);
 
         }
     }
