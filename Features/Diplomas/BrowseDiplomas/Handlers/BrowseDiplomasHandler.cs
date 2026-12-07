@@ -9,44 +9,78 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Diplomas.BrowseDiplomas.Handlers
 {
-    public class BrowseDiplomasHandler(IGenericRepository<Diploma> diplomaRepo): IRequestHandler<BrowseDiplomasQuery, RequestResponse<PaginatedResult<BrowseDiplomasDTO>>>
+    public class BrowseDiplomasHandler(IGenericRepository<Diploma> diplomaRepo)
+        : IRequestHandler<BrowseDiplomasQuery, RequestResponse<PaginatedResult<BrowseDiplomasDTO>>>
     {
         private const int MaxPageSize = 10;
 
-        public async Task<RequestResponse<PaginatedResult<BrowseDiplomasDTO>>> Handle(  BrowseDiplomasQuery request, CancellationToken cancellationToken)
+        public async Task<RequestResponse<PaginatedResult<BrowseDiplomasDTO>>> Handle(
+            BrowseDiplomasQuery request, CancellationToken cancellationToken)
         {
-            var pageIndex = request.PaginationDTO.PageIndex;
-            if (pageIndex < 1) pageIndex = 1;
-
+            var studentId = request.StudentId;
             var pageSize = request.PaginationDTO.PageSize;
+            var pageIndex = request.PaginationDTO.PageIndex;
+
+            if (pageIndex < 1) pageIndex = 1;
             if (pageSize < 1) pageSize = 1;
             if (pageSize > MaxPageSize) pageSize = MaxPageSize;
 
-            var visible = diplomaRepo.GetAll().AsNoTracking().Where(d => d.Quizzes.Any(q => q.Status == QuizStatus.Published));
+            var offset = ((long)pageIndex - 1) * pageSize;
 
-            var total = await visible.CountAsync(cancellationToken);  
-
+            if (offset > int.MaxValue)
+            {
+                return RequestResponse<PaginatedResult<BrowseDiplomasDTO>>.Fail(
+                    400,
+                    new Dictionary<string, string[]>
+                    {
+                        ["PageIndex"] = ["Page offset is too large."]
+                    });
+            }
+            var diplomasQuery = diplomaRepo.GetAll().AsNoTracking().Where(d => !d.IsDeleted && d.Quizzes.Any(q =>!q.IsDeleted &&q.Status == QuizStatus.Published));
+            var total = await diplomasQuery.CountAsync(cancellationToken);
+            //helps preventing an unnecessary round trip
+            //instead of hitting the db for an empty list if the total number of diplomas is 0 then there is no left diplomas to search for 
             if (total == 0)
-                return RequestResponse<PaginatedResult<BrowseDiplomasDTO>>.Ok( PaginatedResult<BrowseDiplomasDTO>.Create([], 0, pageIndex, pageSize));
+                return RequestResponse<PaginatedResult<BrowseDiplomasDTO>>.Ok(
+                    PaginatedResult<BrowseDiplomasDTO>.Create([], 0, pageIndex, pageSize));
 
-            var diplomas = await visible
+            var diplomaQuizAttemptQuery = await diplomasQuery
                 .OrderBy(d => d.Title)
                 .ThenBy(d => d.Id)
-                .Skip((pageIndex - 1) * pageSize)
+                .Skip((int)offset)
                 .Take(pageSize)
-                .Select(d => new BrowseDiplomasDTO(
+                .Select(d => new
+                {
                     d.Id,
                     d.Title,
-                    d.Description!,
-                    d.Quizzes.Count(q => q.Status == QuizStatus.Published),
-                    d.Quizzes.Count(q => q.Status == QuizStatus.Published &&
-                        q.Attempts.Any(a => a.Status == AttemptStatus.Submitted)),
-                    d.Quizzes.Count(q => q.Status == QuizStatus.Published &&
-                        q.Attempts.Any(a => a.Status == AttemptStatus.Submitted && a.Passed == true)),
-                    d.Quizzes
-                        .Where(q => q.Status == QuizStatus.Published)
-                        .All(q => q.Attempts.Any(a => a.Status == AttemptStatus.Submitted && a.Passed == true))))
+                    d.Description,
+
+                    TotalQuizzes = d.Quizzes.Count(q =>
+                        !q.IsDeleted && q.Status == QuizStatus.Published),
+
+                    AttemptedQuizzes = d.Quizzes.Count(q =>
+                        !q.IsDeleted && q.Status == QuizStatus.Published && q.Attempts.Any(a => !a.IsDeleted && a.StudentId == studentId && (a.Status == AttemptStatus.Submitted || a.Status == AttemptStatus.TimedOut))),
+
+                    PassedQuizzes = d.Quizzes.Count(q =>
+                        !q.IsDeleted && q.Status == QuizStatus.Published &&
+                        q.Attempts.Any(a => !a.IsDeleted && a.StudentId == studentId &&
+                            (a.Status == AttemptStatus.Submitted || a.Status == AttemptStatus.TimedOut) &&
+                            a.Passed == true)),
+
+                    IsEnrolled = d.Enrollments.Any(e => !e.IsDeleted && e.StudentId == studentId)
+                })
                 .ToListAsync(cancellationToken);
+
+            var diplomas = diplomaQuizAttemptQuery.Select(r => new BrowseDiplomasDTO(
+                    r.Id,
+                    r.Title,
+                    r.Description ?? string.Empty,
+                    r.TotalQuizzes,
+                    r.AttemptedQuizzes,
+                    r.PassedQuizzes,
+                    r.TotalQuizzes > 0 && r.PassedQuizzes == r.TotalQuizzes,
+                    r.IsEnrolled))
+                .ToList();
 
             return RequestResponse<PaginatedResult<BrowseDiplomasDTO>>.Ok(
                 PaginatedResult<BrowseDiplomasDTO>.Create(diplomas, total, pageIndex, pageSize));

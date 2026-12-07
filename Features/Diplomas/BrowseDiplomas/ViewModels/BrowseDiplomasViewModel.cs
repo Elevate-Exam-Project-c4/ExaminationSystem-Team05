@@ -7,6 +7,6 @@
         int PublishedQuizCount,
         int AttemptedQuizCount,
         int PassedQuizCount,
-        bool IsCompleted
-        );
+        bool IsCompleted,
+        bool IsEnrolled);
 }

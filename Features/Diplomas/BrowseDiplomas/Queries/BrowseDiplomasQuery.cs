@@ -5,5 +5,5 @@ using MediatR;
 
 namespace exam_system.Features.Diplomas.BrowseDiplomas.Queries
 {
-    public record BrowseDiplomasQuery(PaginationDTO PaginationDTO) :IRequest<RequestResponse<PaginatedResult<BrowseDiplomasDTO>>>;
+    public record BrowseDiplomasQuery(PaginationDTO PaginationDTO, Guid StudentId): IRequest<RequestResponse<PaginatedResult<BrowseDiplomasDTO>>>;
 }
