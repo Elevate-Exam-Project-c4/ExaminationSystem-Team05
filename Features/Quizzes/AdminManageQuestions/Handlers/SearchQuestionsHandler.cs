@@ -1,4 +1,4 @@
-﻿using exam_system.Domain.Entities.Quizzes;
+using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
 using exam_system.Features.Shared;
@@ -9,13 +9,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
-    public class SearchQuestionsHandler(IUnitOfWork unitOfWork): 
+    public class SearchQuestionsHandler(IGenericRepository<Question> questionRepo):
         IRequestHandler<SearchQuestions, RequestResponse<PagedResultDto<QuestionDto>>>
     {
         public async Task<RequestResponse<PagedResultDto<QuestionDto>>> Handle(SearchQuestions request,
             CancellationToken cancellationToken)
         {
-            var query = unitOfWork.GetRepository<Question>().GetAll().Where(q => !q.IsDeleted);
+            var query = questionRepo.GetAll().Where(q => !q.IsDeleted);
             var set = checked((int)(((long)request.page - 1) * request.pageSize));
 
             if (!string.IsNullOrWhiteSpace(request.Search))
@@ -54,4 +54,3 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
     }
 
 }
-

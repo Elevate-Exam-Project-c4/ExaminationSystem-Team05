@@ -1,4 +1,4 @@
-﻿using exam_system.Common.Exceptions;
+using exam_system.Common.Exceptions;
 using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageQuestions.Commands;
 using exam_system.Features.Quizzes.AdminManageQuestions.Extensions;
@@ -8,13 +8,13 @@ using MediatR;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
-    public class UpdateQuestionHandler(IUnitOfWork unitOfWork) : IRequestHandler<UpdateQuestion,RequestResponse>
+    public class UpdateQuestionHandler(IGenericRepository<Question> questionRepo, IUnitOfWork unitOfWork) : IRequestHandler<UpdateQuestion,RequestResponse>
     {
         public async Task<RequestResponse> Handle(UpdateQuestion request, CancellationToken cancellationToken)
         {
-            var repo= unitOfWork.GetRepository<Question>();
-            var question = await repo.GetByIdAsync(request.QuestionId);
-              
+            var repo= questionRepo;
+            var question = await repo.GetByIdAsync(request.QuestionId, cancellationToken);
+
             if (question is null || question.IsDeleted)
                 return RequestResponse.Fail(404, new Dictionary<string, string[]>
                 {
