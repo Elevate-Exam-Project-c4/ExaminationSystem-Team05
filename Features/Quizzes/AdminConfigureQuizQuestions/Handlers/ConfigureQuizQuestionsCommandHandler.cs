@@ -1,7 +1,6 @@
 using exam_system.Common.Enums;
 using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Commands;
-using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.DTO;
 using exam_system.Features.Shared;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
@@ -9,67 +8,65 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Handlers
 {
-    public class ConfigureQuizQuestionsCommandHandler(IUnitOfWork unitOfWork) :
-        IRequestHandler<ConfigureQuizQuestionsCommand, RequestResponse<ConfigureQuizQuestionsResponseDto>>
+    public class ConfigureQuizQuestionsCommandHandler(
+        IGenericRepository<Quiz> quizRepo,
+        IUnitOfWork unitOfWork)
+        : IRequestHandler<ConfigureQuizQuestionsCommand, RequestResponse<Guid>>
     {
-        public async Task<RequestResponse<ConfigureQuizQuestionsResponseDto>> Handle(ConfigureQuizQuestionsCommand request, CancellationToken cancellationToken)
+        public async Task<RequestResponse<Guid>> Handle(
+            ConfigureQuizQuestionsCommand request, CancellationToken cancellationToken)
         {
-            var repo = unitOfWork.GetRepository<Quiz>();
-
-
-            var quiz = await repo.GetAll()
+            var quiz = await quizRepo.GetAll()
                 .AsTracking()
                 .Include(q => q.QuizQuestions)
                 .FirstOrDefaultAsync(q => q.Id == request.QuizId && !q.IsDeleted, cancellationToken);
 
             if (quiz is null)
-                return RequestResponse<ConfigureQuizQuestionsResponseDto>.Fail(404, new Dictionary<string, string[]>
-                {
-                    ["QuizId"] = new[] { $"Quiz with ID {request.QuizId} not found." }
-                });
-
-            var hasAttempts = await repo.GetAll()
-                .AnyAsync(q => q.Id == request.QuizId && q.Attempts.Any(), cancellationToken);
-
-
-
-            if (quiz.Status != QuizStatus.Draft || hasAttempts)
-                return RequestResponse<ConfigureQuizQuestionsResponseDto>.Fail(409, new Dictionary<string, string[]>
-                {
-                    ["QuizId"] = new[] { "Only a draft quiz with no previous attempts can be configured." }
-                });
-
-            var requestedIds = request.Questions.Select(q => q.QuestionId).ToList();
-
-            var existingQuestionIds = await unitOfWork.GetRepository<Question>().GetAll()
-                .Where(q => requestedIds.Contains(q.Id) && !q.IsDeleted)
-                .Select(q => q.Id)
-                .ToListAsync(cancellationToken);
-
-            var invalidIds = requestedIds.Except(existingQuestionIds).ToList();
-
-            if (invalidIds.Count > 0)
-                return RequestResponse<ConfigureQuizQuestionsResponseDto>.Fail(400, new Dictionary<string, string[]>
-                {
-                    ["Questions"] = new[] { $"Questions not found or deleted: {string.Join(", ", invalidIds)}" }
-                });
-
-            var now = DateTime.UtcNow;
-            // Release all active order-index slots without violating the non-negative check constraint.
-            // The transaction pipeline commits only after the final membership is persisted.
-            foreach (var link in quiz.QuizQuestions.Where(l => !l.IsDeleted))
             {
-                link.IsDeleted = true;
-                link.DeletedAt = now;
-                link.UpdatedAt = now;
+                return RequestResponse<Guid>.Fail(404, new Dictionary<string, string[]>
+                {
+                    [nameof(request.QuizId)] = [$"Quiz with ID {request.QuizId} not found."]
+                });
             }
 
+            var hasAttempts = await quizRepo.GetAll()
+                .AnyAsync(q => q.Id == request.QuizId && q.Attempts.Any(), cancellationToken);
+
+            if (quiz.Status != QuizStatus.Draft || hasAttempts)
+            {
+                return RequestResponse<Guid>.Fail(409, new Dictionary<string, string[]>
+                {
+                    [nameof(request.QuizId)] = ["Only a draft quiz with no previous attempts can be configured."]
+                });
+            }
+
+            var now = DateTime.UtcNow;
+            var requestedIds = request.Questions.Select(i => i.QuestionId).ToHashSet();
+
+            
+            var tempIndex = Math.Max(
+                quiz.QuizQuestions.Select(l => l.OrderIndex).DefaultIfEmpty(0).Max(),
+                request.Questions.Select(i => i.OrderIndex).DefaultIfEmpty(0).Max()) + 1;
+
+            foreach (var link in quiz.QuizQuestions.Where(l => !l.IsDeleted))
+            {
+                if (!requestedIds.Contains(link.QuestionId))
+                {
+                    link.IsDeleted = true;
+                    link.DeletedAt = now;
+                }
+                else
+                {
+                    link.OrderIndex = tempIndex++;
+                }
+                link.UpdatedAt = now;
+            }
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
 
             foreach (var item in request.Questions)
             {
-                var link = quiz.QuizQuestions.FirstOrDefault(z => z.QuestionId == item.QuestionId);
+                var link = quiz.QuizQuestions.FirstOrDefault(l => l.QuestionId == item.QuestionId);
 
                 if (link is null)
                 {
@@ -92,14 +89,7 @@ namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Handlers
                 }
             }
 
-
-            return RequestResponse<ConfigureQuizQuestionsResponseDto>.Ok(new ConfigureQuizQuestionsResponseDto
-            {
-                QuizId = quiz.Id,
-                ConfiguredQuestionsCount = request.Questions.Count,
-                Questions = request.Questions.OrderBy(i => i.OrderIndex).ToList()
-            });
-
+            return RequestResponse<Guid>.Ok(quiz.Id);
         }
     }
 }

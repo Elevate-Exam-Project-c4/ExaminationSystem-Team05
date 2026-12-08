@@ -1,11 +1,12 @@
 ﻿using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Commands;
+using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Orchestrators;
 using FluentValidation;
 
 namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Validators
 {
-    public class ConfigureQuizQuestionsCommandValidator : AbstractValidator<ConfigureQuizQuestionsCommand>
+    public class ConfigureQuizQuestionsOrchestratorValidator : AbstractValidator<ConfigureQuizQuestionsOrchestrator>
     {
-        public ConfigureQuizQuestionsCommandValidator()
+        public ConfigureQuizQuestionsOrchestratorValidator()
         {
             RuleFor(x => x.QuizId)
                .NotEmpty().WithMessage("QuizId is required.");
