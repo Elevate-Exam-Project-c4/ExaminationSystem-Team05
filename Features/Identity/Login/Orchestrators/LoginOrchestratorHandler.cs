@@ -64,7 +64,7 @@ public class LoginOrchestratorHandler(
         switch (statusCode)
         {
             case 404:
-                // Account disappeared between the check and the increment, nothing to count
+
                 logger.LogInformation("Failed login not recorded: account {UserId} no longer exists", userId);
                 break;
             case 409:
