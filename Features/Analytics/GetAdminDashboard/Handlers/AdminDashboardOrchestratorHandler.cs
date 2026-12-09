@@ -25,6 +25,12 @@ namespace exam_system.Features.Analytics.GetAdminDashboard.Handlers
             {
                 return RequestResponse<AdminDashboardDto>.Fail(userMetricsResponse.StatusCode, userMetricsResponse.Errors);
             }
+
+            if (userMetricsResponse.Data == null)
+            {
+                return RequestResponse<AdminDashboardDto>.Fail(500);
+            }
+
             var totalQuizzesResponse = await mediator.Send(new GetTotalQuizzesQuery(), cancellationToken);
             if (!totalQuizzesResponse.Success)
             {
@@ -49,14 +55,7 @@ namespace exam_system.Features.Analytics.GetAdminDashboard.Handlers
                 return RequestResponse<AdminDashboardDto>.Fail(overallPassRateResponse.StatusCode, overallPassRateResponse.Errors);
             }
 
-            if (userMetricsResponse.Data == null ||
-               totalQuizzesResponse.Data == null ||
-               totalDiplomasResponse.Data == null ||
-               totalAttemptsResponse.Data == null ||
-               overallPassRateResponse.Data == null)
-            {
-                return RequestResponse<AdminDashboardDto>.Fail(500);
-            }
+           
 
 
             var AdminDashboard = new AdminDashboardDto
