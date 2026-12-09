@@ -44,7 +44,7 @@ namespace exam_system.Features.Quizzes.AdminManageOptions.Controllers
             }
             var OptionVm = new OptionViewModel
             {
-                Id = result.Data.Id,
+                Id = result.Data!.Id,
                 Text = result.Data.Text
             };
             return StatusCode(result.StatusCode, EndpointResponse<OptionViewModel>.Ok(OptionVm,result.StatusCode,"Success"));

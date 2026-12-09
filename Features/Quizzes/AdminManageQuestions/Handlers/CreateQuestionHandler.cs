@@ -4,10 +4,10 @@ using exam_system.Features.Shared;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 
-
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
-    public class CreateQuestionHandler(IUnitOfWork unitOfWork): IRequestHandler<CreateQuestion, RequestResponse<Guid>>
+    public class CreateQuestionHandler(IGenericRepository<Question> questionRepo)
+        : IRequestHandler<CreateQuestion, RequestResponse<Guid>>
     {
         public async Task<RequestResponse<Guid>> Handle(CreateQuestion request, CancellationToken cancellationToken)
         {
@@ -22,11 +22,10 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                 UpdatedAt = time,
                 IsDeleted = false
             };
-            await unitOfWork.GetRepository<Question>().AddAsync(question);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            await questionRepo.AddAsync(question, cancellationToken);
+
             return RequestResponse<Guid>.Ok(question.Id, 201);
         }
-
     }
 }
-

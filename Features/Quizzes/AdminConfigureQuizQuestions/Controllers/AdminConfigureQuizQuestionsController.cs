@@ -1,7 +1,10 @@
-using Microsoft.AspNetCore.Authorization;
-using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Commands;
+using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.DTO;
+using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Orchestrators;
+using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Queries;
+using exam_system.Features.Quizzes.AdminConfigureQuizQuestions.ViewModels;
+using exam_system.Features.Shared;
 using MediatR;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Controllers
@@ -9,18 +12,76 @@ namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Controllers
     [Authorize(Policy = "OnlyAdmin")]
     [ApiController]
     [Route("api/admin/quizzes/{quizId:guid}/questions")]
-    public class AdminConfigureQuizQuestionsController(IMediator mediator): ControllerBase
+    public class AdminConfigureQuizQuestionsController(IMediator mediator) : ControllerBase
     {
+        [HttpGet]
+        public async Task<ActionResult<EndpointResponse<QuizQuestionConfigurationViewModel>>> ViewQuizQuestions(
+            [FromRoute] Guid quizId, CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(new ViewQuizQuestionsQuery(quizId), cancellationToken);
+            if (!result.Success)
+            {
+                return StatusCode(result.StatusCode,
+                    EndpointResponse<QuizQuestionConfigurationViewModel>.Fail(
+                        result.StatusCode, "Failed to retrieve quiz questions", result.Errors));
+            }
+
+            var configuration = result.Data!;
+            var response = new QuizQuestionConfigurationViewModel
+            {
+                QuizId = configuration.QuizId,
+                Questions = configuration.Questions.Select(q => new QuizQuestionViewModel
+                {
+                    QuestionId = q.QuestionId,
+                    QuestionText = q.QuestionText,
+                    OrderIndex = q.OrderIndex
+                }).ToList()
+            };
+
+            return StatusCode(result.StatusCode,
+                EndpointResponse<QuizQuestionConfigurationViewModel>.Ok(response, result.StatusCode, "Success"));
+        }
+
         [HttpPut]
-        public async Task<IActionResult> ConfigureQuizQuestions(
-            Guid quizId,
-            [FromBody] ConfigureQuizQuestionsCommand command,
+        public async Task<ActionResult<EndpointResponse<Guid>>> ConfigureQuizQuestions(
+            [FromRoute] Guid quizId,
+            [FromBody] ConfigureQuizQuestionsRequestViewModel model,
             CancellationToken cancellationToken)
         {
-            command.QuizId = quizId;
+            // TODO: integrate EXAM-16 readiness
 
-            var response = await mediator.Send(command, cancellationToken);
-            return StatusCode(response.StatusCode, response);
+            if (model.Questions is null)
+            {
+                return BadRequest(EndpointResponse<Guid>.Fail(400, "Invalid quiz questions",
+                    new Dictionary<string, string[]>
+                    {
+                        [nameof(model.Questions)] = ["Questions must be provided. Send an empty array to clear the quiz."]
+                    }));
+            }
+
+            if (model.Questions.Any(q => q is null))
+            {
+                return BadRequest(EndpointResponse<Guid>.Fail(400, "Invalid quiz questions",
+                    new Dictionary<string, string[]>
+                    {
+                        [nameof(model.Questions)] = ["Each question entry must be provided."]
+                    }));
+            }
+
+            var questions = model.Questions.
+                Select(q => new QuizQuestionItemDto { QuestionId = q.QuestionId, OrderIndex = q.OrderIndex }).ToArray();
+
+            var result = await mediator.Send(
+                new ConfigureQuizQuestionsOrchestrator(quizId, questions), cancellationToken);
+
+            if (!result.Success)
+            {
+                return StatusCode(result.StatusCode,
+                    EndpointResponse<Guid>.Fail(result.StatusCode, "Failed to configure quiz questions", result.Errors));
+            }
+
+            return StatusCode(result.StatusCode,
+                EndpointResponse<Guid>.Ok(result.Data, result.StatusCode, "Success"));
         }
     }
 }
