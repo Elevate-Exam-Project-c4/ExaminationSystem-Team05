@@ -1,41 +1,33 @@
 ﻿using exam_system.Features.Identity.ResendVerificationOtp.Commands;
+using exam_system.Features.Identity.ResendVerificationOtp.ViewModel;
+using exam_system.Features.Shared;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
-namespace exam_system.Features.Identity.ResendVerificationOtp.Controllers;
+using Microsoft.AspNetCore.RateLimiting;
 
 [ApiController]
+[AllowAnonymous]
 [Route("api/auth")]
 public class ResendOtpController(IMediator mediator) : ControllerBase
 {
-    public sealed record ResendOtpRequest(string Email);
-
     [HttpPost("resend-otp")]
-    public async Task<IActionResult> ResendOtp([FromBody] ResendOtpRequest request, CancellationToken ct)
+    [EnableRateLimiting("auth")] 
+    public async Task<IActionResult> Resend(
+        [FromBody] ResendOtpRequest request, CancellationToken ct)
     {
         var result = await mediator.Send(new ResendOtpCommand(request.Email), ct);
 
         if (result.Success)
-        {
+            return Ok(EndpointResponse.Ok(200,
+                "If the email is registered and pending verification, a new code has been sent."));
 
-            return Ok(new
-            {
-                message = "If the email is registered and pending verification, a new code has been sent."
-            });
-        }
+        if (result.StatusCode == 429
+            && result.Errors?.TryGetValue("RetryAfterSeconds", out var values) == true
+            && values.Length > 0)
+            Response.Headers.RetryAfter = values[0];
 
-        if (result.StatusCode == StatusCodes.Status429TooManyRequests)
-        {
-            if (result.Errors is not null
-                && result.Errors.TryGetValue("RetryAfterSeconds", out var values)
-                && int.TryParse(values.FirstOrDefault(), out var seconds))
-            {
-                Response.Headers.RetryAfter = seconds.ToString();
-            }
-
-            return StatusCode(StatusCodes.Status429TooManyRequests, result.Errors);
-        }
-
-        return StatusCode(result.StatusCode, result.Errors);
+        return StatusCode(result.StatusCode,
+            EndpointResponse.Fail(result.StatusCode, "Request failed", result.Errors));
     }
 }

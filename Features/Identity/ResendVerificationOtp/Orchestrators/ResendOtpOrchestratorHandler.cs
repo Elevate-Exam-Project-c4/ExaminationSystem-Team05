@@ -18,29 +18,32 @@ namespace exam_system.Features.Identity.ResendVerificationOtp.Orchestrators
 
         public async Task<RequestResponse> Handle(ResendOtpCommand request, CancellationToken ct)
         {
-            var email = request.Email.Trim().ToUpperInvariant();
 
+            var pending = await mediator.Send(
+                new FindPendingUserQuery(request.Email.Trim()), ct);
 
-            var pending = await mediator.Send(new FindPendingUserQuery(email), ct);
             if (pending.StatusCode == 404)
                 return RequestResponse.Ok();
+
             if (!pending.Success || pending.Data is not { } user)
             {
                 logger.LogError("Pending-user lookup failed (status {StatusCode})", pending.StatusCode);
                 return RequestResponse.Fail(500, Error("Could not process request, please try again later"));
             }
 
+
+            var key = user.NormalizedEmail;
+
             RequestResponse<ReplacementOtpResult>? created = null;
             for (var attempt = 1; attempt <= MaxAttempts; attempt++)
             {
-                created = await mediator.Send(new CreateReplacementOtpCommand(email), ct);
+                created = await mediator.Send(new CreateReplacementOtpCommand(key), ct);
                 if (created.Success || created.StatusCode != 409)
                     break;
             }
 
             if (created is null || !created.Success || created.Data is not { } data)
             {
-
                 return created is { StatusCode: 429 } or { StatusCode: 409 }
                     ? RequestResponse.Fail(created.StatusCode, created.Errors)
                     : RequestResponse.Fail(500, Error("Could not process request, please try again later"));
@@ -54,7 +57,6 @@ namespace exam_system.Features.Identity.ResendVerificationOtp.Orchestrators
             }
             catch (Exception ex)
             {
-            
                 logger.LogError(ex, "Resend OTP email failed for {Email}", user.Email);
             }
 

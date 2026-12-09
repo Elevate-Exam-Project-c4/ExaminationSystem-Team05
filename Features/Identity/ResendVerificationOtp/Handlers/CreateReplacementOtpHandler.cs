@@ -25,6 +25,7 @@ namespace exam_system.Features.Identity.ResendVerificationOtp.Handlers
         public async Task<RequestResponse<ReplacementOtpResult>> Handle(
             CreateReplacementOtpCommand request, CancellationToken ct)
         {
+
             var email = request.Email;
 
             try
@@ -44,16 +45,29 @@ namespace exam_system.Features.Identity.ResendVerificationOtp.Handlers
                     if (recent.Count >= MaxResends)
                         return TooManyRequests(recent[recent.Count - MaxResends] + Window - now);
 
+
                     var active = await otpRepo.GetAll()
-                        .Where(c => c.Email == email && !c.IsUsed)
+                        .AsTracking()
+                        .Where(c => c.Email == email && !c.IsUsed && !c.IsDeleted)
                         .ToListAsync(ct);
-                    foreach (var old in active) old.IsUsed = true;
+
+                    foreach (var old in active)
+                    {
+                        old.IsUsed = true;
+                        old.UpdatedAt = now;
+                    }
+
+            
+                    await unitOfWork.SaveChangesAsync(ct);
+
 
                     var code = otp.GenerateCode();
                     await otpRepo.AddAsync(new OtpCode
                     {
                         Email = email,
                         CodeHash = otp.HashCode(email, code),
+                        CreatedAt = now,
+                        UpdatedAt = now,
                         ExpiresAt = now + Ttl,
                         AttemptCount = 0,
                         IsResend = true
@@ -66,9 +80,9 @@ namespace exam_system.Features.Identity.ResendVerificationOtp.Handlers
             catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
             {
                 unitOfWork.ClearChangeTracker();
-                return Conflict();   
+                return Conflict();
             }
-            catch (SqlException ex) when (ex.Number == 1205)  
+            catch (SqlException ex) when (ex.Number == 1205)
             {
                 unitOfWork.ClearChangeTracker();
                 return Conflict();
