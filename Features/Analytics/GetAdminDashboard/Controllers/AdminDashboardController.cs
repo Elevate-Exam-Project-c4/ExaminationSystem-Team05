@@ -15,7 +15,7 @@ namespace exam_system.Features.Analytics.GetAdminDashboard.Controllers
     {
         private readonly IMediator mediator = mediator;
         [HttpGet]
-        public async Task<ActionResult<RequestResponse<AdminDashboardViewModel>>> GetAdminDashboard(CancellationToken cancellationToken)
+        public async Task<ActionResult<EndpointResponse<AdminDashboardViewModel>>> GetAdminDashboard(CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new AdminDashboardOrchestrator(), cancellationToken);
             if (!result.Success)
