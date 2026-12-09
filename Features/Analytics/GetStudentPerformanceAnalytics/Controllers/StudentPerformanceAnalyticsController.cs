@@ -51,7 +51,7 @@ namespace exam_system.Features.Analytics.GetStudentPerformanceAnalytics.Controll
             // 3. Map DTOs to ViewModels
             var viewModel = new StudentPerformanceAnalyticsViewModel
             {
-                AverageScoresByDiploma = response.Data!.AverageScoresByDiploma
+                AverageScoresByDiploma = response.Data.AverageScoresByDiploma
                     .Select(x => new DiplomaAverageScoreViewModel
                     {
                         DiplomaId = x.DiplomaId,
