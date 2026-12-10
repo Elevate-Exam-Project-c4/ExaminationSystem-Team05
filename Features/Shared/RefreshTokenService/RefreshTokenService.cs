@@ -26,7 +26,7 @@ namespace exam_system.Features.Shared.RefreshTokenService
             return new RefreshTokenResult(rawToken, expiresAt);
         }
 
-        public static string Hash(string token) =>
+        public string Hash(string token) =>
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
     }
 }
