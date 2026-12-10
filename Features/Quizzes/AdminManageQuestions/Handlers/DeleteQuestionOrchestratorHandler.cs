@@ -20,6 +20,24 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                 return RequestResponse.Fail(check.StatusCode, check.Errors);
             }
 
+            var detachedFromQuizzes = await mediator.Send(
+                new DetachQuestionFromQuizzes { QuestionId = request.QuestionId },
+                cancellationToken);
+
+            if (!detachedFromQuizzes.Success)
+            {
+                return RequestResponse.Fail(detachedFromQuizzes.StatusCode, detachedFromQuizzes.Errors);
+            }
+
+            var detachedOptions = await mediator.Send(
+                new DetachQuestionOptions { QuestionId = request.QuestionId },
+                cancellationToken);
+
+            if (!detachedOptions.Success)
+            {
+                return RequestResponse.Fail(detachedOptions.StatusCode, detachedOptions.Errors);
+            }
+
             return await mediator.Send(
                 new DeleteQuestion { QuestionId = request.QuestionId },
                 cancellationToken);

@@ -1,5 +1,6 @@
 ﻿using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
+using exam_system.Features.Quizzes.AdminManageQuestions.Extensions;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
 using exam_system.Features.Shared;
 using exam_system.Persistence.Context;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
     public class SearchQuestionsHandler(IGenericRepository<Question> questionRepo)
-       : IRequestHandler<SearchQuestions, RequestResponse<PagedResultDto<QuestionDto>>>
+        : IRequestHandler<SearchQuestions, RequestResponse<PagedResultDto<QuestionDto>>>
     {
         public async Task<RequestResponse<PagedResultDto<QuestionDto>>> Handle(
             SearchQuestions request, CancellationToken cancellationToken)
@@ -41,11 +42,24 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                     CreatedAt = q.CreatedAt,
                     UpdatedAt = q.UpdatedAt,
                     UsageCount = q.QuizQuestions.Count(link => !link.IsDeleted && !link.Quiz.IsDeleted),
-                    IsConfigured =
-                        q.QuestionOptions.Count(o => !o.IsDeleted && !o.Option.IsDeleted) >= 2 &&
-                        q.QuestionOptions.Count(o => !o.IsDeleted && !o.Option.IsDeleted && o.IsCorrect) == 1
+                    OptionFacts = q.QuestionOptions
+                        .Where(o => !o.IsDeleted)
+                        .Select(o => new QuestionOptionFact
+                        {
+                            OptionId = o.OptionId,
+                            OptionIsDeleted = o.Option.IsDeleted,
+                            Text = o.Option.Text,
+                            OrderIndex = o.OrderIndex,
+                            IsCorrect = o.IsCorrect
+                        })
+                        .ToList()
                 })
                 .ToListAsync(cancellationToken);
+
+            foreach (var item in items)
+            {
+                item.IsConfigured = QuestionConfigurationRule.IsConfigured(item.OptionFacts);
+            }
 
             return RequestResponse<PagedResultDto<QuestionDto>>.Ok(
                 new PagedResultDto<QuestionDto>(items, totalCount, request.page, request.pageSize));
