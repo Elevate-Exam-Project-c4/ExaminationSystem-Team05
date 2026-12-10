@@ -21,8 +21,6 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 
             var question = await questionRepo.GetAll()
                 .AsTracking()
-                .Include(q => q.QuizQuestions.Where(qq => !qq.IsDeleted))
-                .Include(q => q.QuestionOptions.Where(qo => !qo.IsDeleted))
                 .FirstOrDefaultAsync(q => q.Id == request.QuestionId && !q.IsDeleted, cancellationToken);
 
             if (question is null)
@@ -31,20 +29,6 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                 {
                     ["QuestionId"] = new[] { $"Question with ID {request.QuestionId} not found." }
                 });
-            }
-
-            foreach (var link in question.QuizQuestions)
-            {
-                link.IsDeleted = true;
-                link.DeletedAt = now;
-                link.UpdatedAt = now;
-            }
-
-            foreach (var option in question.QuestionOptions)
-            {
-                option.IsDeleted = true;
-                option.DeletedAt = now;
-                option.UpdatedAt = now;
             }
 
             question.IsDeleted = true;

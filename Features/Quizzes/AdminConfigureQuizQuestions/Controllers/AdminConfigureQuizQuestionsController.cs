@@ -11,14 +11,14 @@ namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Controllers
 {
     [Authorize(Policy = "OnlyAdmin")]
     [ApiController]
-    [Route("api/admin/quizzes/{quizId:guid}/questions")]
+    [Route("api")]
     public class AdminConfigureQuizQuestionsController(IMediator mediator) : ControllerBase
     {
-        [HttpGet]
+        [HttpGet("AdminViewQuizQuestions/{QuizId:guid}")]
         public async Task<ActionResult<EndpointResponse<QuizQuestionConfigurationViewModel>>> ViewQuizQuestions(
-            [FromRoute] Guid quizId, CancellationToken cancellationToken)
+            [FromRoute] Guid QuizId, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new ViewQuizQuestionsQuery(quizId), cancellationToken);
+            var result = await mediator.Send(new ViewQuizQuestionsQuery(QuizId), cancellationToken);
             if (!result.Success)
             {
                 return StatusCode(result.StatusCode,
@@ -42,9 +42,9 @@ namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Controllers
                 EndpointResponse<QuizQuestionConfigurationViewModel>.Ok(response, result.StatusCode, "Success"));
         }
 
-        [HttpPut]
+        [HttpPut("AdminConfigureQuizQuestions/{QuizId:guid}")]
         public async Task<ActionResult<EndpointResponse<Guid>>> ConfigureQuizQuestions(
-            [FromRoute] Guid quizId,
+            [FromRoute] Guid QuizId,
             [FromBody] ConfigureQuizQuestionsRequestViewModel model,
             CancellationToken cancellationToken)
         {
@@ -72,7 +72,7 @@ namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Controllers
                 Select(q => new QuizQuestionItemDto { QuestionId = q.QuestionId, OrderIndex = q.OrderIndex }).ToArray();
 
             var result = await mediator.Send(
-                new ConfigureQuizQuestionsOrchestrator(quizId, questions), cancellationToken);
+                new ConfigureQuizQuestionsOrchestrator(QuizId, questions), cancellationToken);
 
             if (!result.Success)
             {

@@ -1,3 +1,4 @@
+using exam_system.Features.Quizzes.AdminManageQuestions.Commands;
 using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
 using exam_system.Features.Quizzes.AdminManageQuestions.Orchestrators;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
@@ -11,17 +12,17 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
 {
     [Authorize(Policy = "OnlyAdmin")]
     [ApiController]
-    [Route("api/admin/questions")]
+    [Route("api")]
     public class AdminManageQuestionsController(IMediator mediator) : ControllerBase
     {
-        // 1. Create
-        [HttpPost]
+
+        [HttpPost("AdminCreateQuestion")]
         public async Task<ActionResult<EndpointResponse<Guid>>> CreateQuestion(
             [FromBody] CreateQuestionRequestViewModel model,
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(
-                new CreateQuestionOrchestrator(model.Text ?? string.Empty, model.Explanation),
+              new CreateQuestion { Text = model.Text ?? string.Empty, Explanation = model.Explanation },
                 cancellationToken);
 
             if (!result.Success)
@@ -32,19 +33,18 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
 
             return CreatedAtAction(
                 nameof(GetQuestion),
-                new { id = result.Data },
+                new { QuestionId = result.Data },
                 EndpointResponse<Guid>.Ok(result.Data, result.StatusCode, "Question created successfully"));
         }
 
-        // 2. Update
-        [HttpPut("{id:guid}")]
+        [HttpPut("AdminUpdateQuestion/{QuestionId:guid}")]
         public async Task<ActionResult<EndpointResponse<Guid>>> UpdateQuestion(
-            [FromRoute] Guid id,
+            [FromRoute] Guid QuestionId,
             [FromBody] UpdateQuestionRequestViewModel model,
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(
-                new UpdateQuestionOrchestrator(id, model.Text ?? string.Empty, model.Explanation),
+                new UpdateQuestionOrchestrator(QuestionId, model.Text ?? string.Empty, model.Explanation),
                 cancellationToken);
 
             if (!result.Success)
@@ -54,16 +54,15 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
             }
 
             return StatusCode(result.StatusCode,
-                EndpointResponse<Guid>.Ok(id, result.StatusCode, "Question updated successfully"));
+                EndpointResponse<Guid>.Ok(QuestionId, result.StatusCode, "Question updated successfully"));
         }
 
-        // 3. Delete
-        [HttpDelete("{id:guid}")]
+        [HttpDelete("AdminDeleteQuestion/{QuestionId:guid}")]
         public async Task<ActionResult<EndpointResponse<Guid>>> DeleteQuestion(
-            [FromRoute] Guid id,
+            [FromRoute] Guid QuestionId,
             CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new DeleteQuestionOrchestrator(id), cancellationToken);
+            var result = await mediator.Send(new DeleteQuestionOrchestrator(QuestionId), cancellationToken);
 
             if (!result.Success)
             {
@@ -72,14 +71,13 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
             }
 
             return StatusCode(result.StatusCode,
-                EndpointResponse<Guid>.Ok(id, result.StatusCode, "Question deleted successfully"));
+                EndpointResponse<Guid>.Ok(QuestionId, result.StatusCode, "Question deleted successfully"));
         }
 
-        // 4. Search (paged)
-        [HttpGet]
+        [HttpGet("AdminSearchQuestions")]
         public async Task<ActionResult<EndpointResponse<PagedQuestionsViewModel>>> SearchQuestions(
-            [FromQuery] string? search,
             CancellationToken cancellationToken,
+            [FromQuery] string? search,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 5)
         {
@@ -104,13 +102,12 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Controllers
                 EndpointResponse<PagedQuestionsViewModel>.Ok(viewModel, result.StatusCode, "Success"));
         }
 
-        // 5. Get by id
-        [HttpGet("{id:guid}")]
+        [HttpGet("AdminGetQuestionDetail/{QuestionId:guid}")]
         public async Task<ActionResult<EndpointResponse<QuestionViewModel>>> GetQuestion(
-            [FromRoute] Guid id,
+            [FromRoute] Guid QuestionId,
             CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new GetQuestion(id), cancellationToken);
+            var result = await mediator.Send(new GetQuestion(QuestionId), cancellationToken);
 
             if (!result.Success)
             {

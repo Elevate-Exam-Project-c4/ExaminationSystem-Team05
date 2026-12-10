@@ -1,6 +1,7 @@
 ﻿using exam_system.Common.Exceptions;
 using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
+using exam_system.Features.Quizzes.AdminManageQuestions.Extensions;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
 using exam_system.Features.Shared;
 using exam_system.Persistence.Context;
@@ -26,9 +27,17 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                     CreatedAt = q.CreatedAt,
                     UpdatedAt = q.UpdatedAt,
                     UsageCount = q.QuizQuestions.Count(link => !link.IsDeleted && !link.Quiz.IsDeleted),
-                    IsConfigured =
-                        q.QuestionOptions.Count(o => !o.IsDeleted && !o.Option.IsDeleted) >= 2 &&
-                        q.QuestionOptions.Count(o => !o.IsDeleted && !o.Option.IsDeleted && o.IsCorrect) == 1
+                    OptionFacts = q.QuestionOptions
+                        .Where(o => !o.IsDeleted)
+                        .Select(o => new QuestionOptionFact
+                        {
+                            OptionId = o.OptionId,
+                            OptionIsDeleted = o.Option.IsDeleted,
+                            Text = o.Option.Text,
+                            OrderIndex = o.OrderIndex,
+                            IsCorrect = o.IsCorrect
+                        })
+                        .ToList()
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -39,6 +48,8 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                     ["QuestionId"] = new[] { $"Question with ID {request.QuestionId} not found." }
                 });
             }
+
+            question.IsConfigured = QuestionConfigurationRule.IsConfigured(question.OptionFacts);
 
             return RequestResponse<QuestionDto>.Ok(question);
         }
