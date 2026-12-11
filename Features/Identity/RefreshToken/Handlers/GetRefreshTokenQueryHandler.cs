@@ -15,7 +15,7 @@ public class GetRefreshTokenQueryHandler(IGenericRepository<RefreshTokenEntity> 
     public async Task<RequestResponse<RefreshTokenInfo>> Handle(GetRefreshTokenQuery request, CancellationToken ct)
     {
         var token = await repository.GetAll()
-            .Where(rt => rt.TokenHash == request.TokenHash)
+            .Where(rt => rt.TokenHash == request.TokenHash && !rt.IsDeleted)
             .Select(rt => new RefreshTokenInfo(rt.Id, rt.UserId, rt.IsUsed, rt.IsRevoked, rt.ExpiresAt))
             .FirstOrDefaultAsync(ct);
 

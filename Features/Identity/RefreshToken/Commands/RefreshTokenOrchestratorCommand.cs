@@ -4,6 +4,6 @@ using MediatR;
 
 namespace exam_system.Features.Identity.RefreshToken.Commands
 {
-    public sealed record RefreshTokenCommand(string RefreshToken) : IRequest<RequestResponse<AuthResult>>;
+    public sealed record RefreshTokenOrchestratorCommand(string RefreshToken) : IRequest<RequestResponse<AuthResult>>;
 
 }
