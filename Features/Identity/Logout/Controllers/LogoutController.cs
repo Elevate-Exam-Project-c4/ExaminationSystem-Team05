@@ -19,8 +19,15 @@ public class LogoutController(IMediator mediator) : ControllerBase
 
         var result = await mediator.Send(new LogoutCommand(refreshToken), ct);
 
-        // idempotent: the cookie is always cleared, even if the token was already revoked
+        // the cookie is cleared in every case: the client should not keep a session it asked to end
         RefreshTokenCookie.Delete(Response);
+
+        if (!result.Success)
+        {
+            var message = result.Errors?.Values.SelectMany(v => v).FirstOrDefault() ?? "Logout failed";
+            return StatusCode(result.StatusCode,
+                EndpointResponse.Fail(result.StatusCode, message, result.Errors));
+        }
 
         return StatusCode(result.StatusCode,
             EndpointResponse.Ok(result.StatusCode, "Logged out successfully"));
