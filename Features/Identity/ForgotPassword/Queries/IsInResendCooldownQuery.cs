@@ -2,5 +2,5 @@
 
 namespace exam_system.Features.Identity.ForgotPassword.Queries
 {
-    public record IsInResendCooldownQuery(string Email) : IRequest<bool>;
+    public record IsInResendCooldownQuery(Guid UserId) : IRequest<bool>;
 }

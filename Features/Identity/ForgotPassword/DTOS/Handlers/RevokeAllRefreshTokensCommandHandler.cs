@@ -4,7 +4,7 @@ using MediatR;
 using RefreshTokenEntity = exam_system.Domain.Entities.Identity.RefreshToken;
 using Microsoft.EntityFrameworkCore;
 
-namespace exam_system.Features.Identity.ForgotPassword.Handlers
+namespace exam_system.Features.Identity.ForgotPassword.DTOS.Handlers
 {
     public class RevokeAllRefreshTokensCommandHandler(
         IGenericRepository<RefreshTokenEntity> refreshTokenRepository,

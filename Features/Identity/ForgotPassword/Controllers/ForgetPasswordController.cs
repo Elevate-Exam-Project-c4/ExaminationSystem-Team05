@@ -42,4 +42,15 @@ public class ForgotPasswordController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(command, ct);
         return StatusCode(result.StatusCode, result);
     }
+
+    [HttpPost("verify-reset-code")]
+    [AllowAnonymous]
+    public async Task<IActionResult> VerifyResetCode(
+    [FromBody] VerifyOtpVm request,
+    CancellationToken ct)
+    {
+        var result = await mediator.Send(
+           new VerifyOtpCommand(request.Email, request.Code), ct);
+        return StatusCode(result.StatusCode, result);
+    }
 }
