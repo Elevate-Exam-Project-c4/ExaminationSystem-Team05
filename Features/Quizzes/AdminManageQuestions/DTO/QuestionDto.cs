@@ -9,5 +9,7 @@
         public DateTime UpdatedAt { get; set; }
         public int UsageCount { get; set; }
         public bool IsConfigured { get; set; }
+
+        public List<QuestionOptionFact> OptionFacts { get; set; } = new();
     }
 }

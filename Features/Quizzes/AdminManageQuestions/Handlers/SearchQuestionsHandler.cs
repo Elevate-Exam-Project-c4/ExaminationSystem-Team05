@@ -1,5 +1,6 @@
-using exam_system.Domain.Entities.Quizzes;
+﻿using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Quizzes.AdminManageQuestions.DTO;
+using exam_system.Features.Quizzes.AdminManageQuestions.Extensions;
 using exam_system.Features.Quizzes.AdminManageQuestions.Queries;
 using exam_system.Features.Shared;
 using exam_system.Persistence.Context;
@@ -9,14 +10,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 {
-    public class SearchQuestionsHandler(IGenericRepository<Question> questionRepo):
-        IRequestHandler<SearchQuestions, RequestResponse<PagedResultDto<QuestionDto>>>
+    public class SearchQuestionsHandler(IGenericRepository<Question> questionRepo)
+        : IRequestHandler<SearchQuestions, RequestResponse<PagedResultDto<QuestionDto>>>
     {
-        public async Task<RequestResponse<PagedResultDto<QuestionDto>>> Handle(SearchQuestions request,
-            CancellationToken cancellationToken)
+        public async Task<RequestResponse<PagedResultDto<QuestionDto>>> Handle(
+            SearchQuestions request, CancellationToken cancellationToken)
         {
             var query = questionRepo.GetAll().Where(q => !q.IsDeleted);
-            var set = checked((int)(((long)request.page - 1) * request.pageSize));
+            var offset = checked((int)(((long)request.page - 1) * request.pageSize));
 
             if (!string.IsNullOrWhiteSpace(request.Search))
             {
@@ -28,10 +29,10 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
 
             var totalCount = await query.CountAsync(cancellationToken);
 
-            var item = await query
+            var items = await query
                 .OrderByDescending(q => q.CreatedAt)
                 .ThenBy(q => q.Id)
-                .Skip(set)
+                .Skip(offset)
                 .Take(request.pageSize)
                 .Select(q => new QuestionDto
                 {
@@ -41,16 +42,29 @@ namespace exam_system.Features.Quizzes.AdminManageQuestions.Handlers
                     CreatedAt = q.CreatedAt,
                     UpdatedAt = q.UpdatedAt,
                     UsageCount = q.QuizQuestions.Count(link => !link.IsDeleted && !link.Quiz.IsDeleted),
-                    IsConfigured =
-                        q.QuestionOptions.Count(o => !o.IsDeleted && !o.Option.IsDeleted) >= 2 &&
-                        q.QuestionOptions.Count(o => !o.IsDeleted && !o.Option.IsDeleted && o.IsCorrect) == 1
+                    OptionFacts = q.QuestionOptions
+                        .Where(o => !o.IsDeleted)
+                        .Select(o => new QuestionOptionFact
+                        {
+                            OptionId = o.OptionId,
+                            OptionIsDeleted = o.Option.IsDeleted,
+                            Text = o.Option.Text,
+                            OrderIndex = o.OrderIndex,
+                            IsCorrect = o.IsCorrect
+                        })
+                        .ToList()
                 })
                 .ToListAsync(cancellationToken);
 
-            return RequestResponse<PagedResultDto<QuestionDto>>.Ok
-                (new PagedResultDto<QuestionDto>(item, totalCount, request.page, request.pageSize));
+            foreach (var item in items)
+            {
+                item.IsConfigured = QuestionConfigurationRule.IsConfigured(item.OptionFacts);
+            }
 
+            return RequestResponse<PagedResultDto<QuestionDto>>.Ok(
+                new PagedResultDto<QuestionDto>(items, totalCount, request.page, request.pageSize));
         }
     }
 
 }
+

@@ -9,40 +9,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Handlers
 {
-    public class ReplaceQuizQuestionsCommandHandler(IGenericRepository<Quiz> repo, IUnitOfWork unitOfWork) :
-        IRequestHandler<ReplaceQuizQuestionsCommand, RequestResponse>
+    public class ReplaceQuizQuestionsCommandHandler(
+        IGenericRepository<QuizQuestion> membershipRepository, IUnitOfWork unitOfWork)
+        : IRequestHandler<ReplaceQuizQuestionsCommand, RequestResponse>
     {
-        public async Task<RequestResponse> Handle(ReplaceQuizQuestionsCommand request, CancellationToken cancellationToken)
+        public async Task<RequestResponse> Handle(
+            ReplaceQuizQuestionsCommand request, CancellationToken cancellationToken)
         {
-
-
-
-            var quiz = await repo.GetAll()
-                .AsTracking()
-                .Include(q => q.QuizQuestions)
-                .FirstOrDefaultAsync(q => q.Id == request.QuizId && !q.IsDeleted, cancellationToken);
-
-            if (quiz is null)
-                return RequestResponse.Fail(404, new Dictionary<string, string[]>
-                {
-                    ["QuizId"] = new[] { $"Quiz with ID {request.QuizId} not found." }
-                });
-
-            var hasAttempts = await repo.GetAll()
-                .AnyAsync(q => q.Id == request.QuizId && q.Attempts.Any(), cancellationToken);
-
-
-
-            if (quiz.Status != QuizStatus.Draft || hasAttempts)
-                return RequestResponse.Fail(409, new Dictionary<string, string[]>
-                {
-                    ["QuizId"] = new[] { "Only a draft quiz with no previous attempts can be configured." }
-                });
-
             var now = DateTime.UtcNow;
-            // Release all active order-index slots without violating the non-negative check constraint.
-            // The transaction pipeline commits only after the final membership is persisted.
-            foreach (var link in quiz.QuizQuestions.Where(l => !l.IsDeleted))
+
+            
+            var existingLinks = await membershipRepository.GetAll()
+                .AsTracking()
+                .Where(link => link.QuizId == request.QuizId)
+                .ToListAsync(cancellationToken);
+
+            foreach (var link in existingLinks.Where(l => !l.IsDeleted))
             {
                 link.IsDeleted = true;
                 link.DeletedAt = now;
@@ -51,35 +33,33 @@ namespace exam_system.Features.Quizzes.AdminConfigureQuizQuestions.Handlers
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
-
+         
             foreach (var item in request.Questions)
             {
-                var link = quiz.QuizQuestions.FirstOrDefault(z => z.QuestionId == item.QuestionId);
+                var existing = existingLinks.FirstOrDefault(l => l.QuestionId == item.QuestionId);
 
-                if (link is null)
+                if (existing is not null)
                 {
-                    quiz.QuizQuestions.Add(new QuizQuestion
+                    existing.OrderIndex = item.OrderIndex;
+                    existing.IsDeleted = false;
+                    existing.DeletedAt = null;
+                    existing.UpdatedAt = now;
+                }
+                else
+                {
+                    await membershipRepository.AddAsync(new QuizQuestion
                     {
-                        QuizId = quiz.Id,
+                        QuizId = request.QuizId,
                         QuestionId = item.QuestionId,
                         OrderIndex = item.OrderIndex,
                         CreatedAt = now,
                         UpdatedAt = now,
                         IsDeleted = false
-                    });
-                }
-                else
-                {
-                    link.OrderIndex = item.OrderIndex;
-                    link.IsDeleted = false;
-                    link.DeletedAt = null;
-                    link.UpdatedAt = now;
+                    }, cancellationToken);
                 }
             }
 
-
             return RequestResponse.Ok();
-
         }
     }
 }
