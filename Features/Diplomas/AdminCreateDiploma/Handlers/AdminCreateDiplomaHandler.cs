@@ -10,14 +10,12 @@ namespace exam_system.Features.Diplomas.AdminCreateDiploma.Handlers
     {
         public async Task<RequestResponse<Guid>> Handle(AdminCreateDiplomaCommand request, CancellationToken cancellationToken)
         {
-            var data = request.AdminCreateDiplomaDTO;
-            if (data is null || string.IsNullOrWhiteSpace(data.Title) || data.Title.Trim().Length < 3)
+            if (request is null || string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length < 3)
                 return  RequestResponse<Guid>.Fail(StatusCodes.Status400BadRequest);
             var NewDiploma = new Diploma()
             {
-                //Trim the inputs
-                Title = data.Title.Trim(),
-                Description = data.Description?.Trim()
+                Title = request.Title.Trim(),
+                Description = request.Description?.Trim()
             };
             await diplomaRepo.AddAsync(NewDiploma, cancellationToken);
 

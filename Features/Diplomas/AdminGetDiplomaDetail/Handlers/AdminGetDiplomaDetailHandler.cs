@@ -8,9 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Diplomas.AdminGetDiplomaDetail.Handlers
 {
-    public class AdminGetDiplomaDetailHandler(IGenericRepository<Diploma> diplomaRepo) : IRequestHandler<AdminGetDiplomaDetailQuery, RequestResponse<AdminGetDiplomaDetailDTO>>
+    public class AdminGetDiplomaDetailHandler(IGenericRepository<Diploma> diplomaRepo) : IRequestHandler<AdminGetDiplomaDetailsQuery, RequestResponse<AdminGetDiplomaDetailDTO>>
     {
-        public async Task<RequestResponse<AdminGetDiplomaDetailDTO>> Handle(AdminGetDiplomaDetailQuery request, CancellationToken cancellationToken)
+        public async Task<RequestResponse<AdminGetDiplomaDetailDTO>> Handle(AdminGetDiplomaDetailsQuery request, CancellationToken cancellationToken)
         {
             var diplomaId = request.DiplomaId;
             var dto = await diplomaRepo.GetAll()

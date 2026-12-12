@@ -4,5 +4,5 @@ using MediatR;
 
 namespace exam_system.Features.Diplomas.AdminGetDiplomaDetail.Queries
 {
-    public record AdminGetDiplomaDetailQuery(Guid DiplomaId) : IRequest<RequestResponse<AdminGetDiplomaDetailDTO>>;
+    public record AdminGetDiplomaDetailsQuery(Guid DiplomaId) : IRequest<RequestResponse<AdminGetDiplomaDetailDTO>>;
 }
