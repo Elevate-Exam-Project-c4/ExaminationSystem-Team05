@@ -13,8 +13,6 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Reflection;
 using System.Text;
-using exam_system.Domain.Entities.Identity;
-using exam_system.Persistence.Context;
 using Microsoft.AspNetCore.Identity;
 
 

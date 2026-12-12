@@ -8,6 +8,7 @@ namespace exam_system.Domain.Entities.Quizzes;
 public class Quiz : BaseEntity
 {
     public Guid DiplomaId { get; set; }
+    public QuizAvailability Availability { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Instructions { get; set; }
     public DateTime StartDate { get; set; }

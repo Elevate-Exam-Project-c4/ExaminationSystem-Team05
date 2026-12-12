@@ -8,15 +8,14 @@ namespace exam_system.Features.Diplomas.AdminCreateDiploma.Validators
     {
         public AdminCreateDiplomaValidator()
         {
-            RuleFor(x => x.AdminCreateDiplomaDTO.Title)
+            RuleFor(x => x.Title)
+                .Cascade(CascadeMode.Stop)
                 .NotEmpty()
-                .MinimumLength(3)
-                .MaximumLength(200)
-                .OverridePropertyName("Title");
+                .Must(title => title.Trim().Length is >= 3 and <= 200)
+                .WithMessage("Title must contain 3 to 200 characters after trimming.");
 
-            RuleFor(x => x.AdminCreateDiplomaDTO.Description)
-                .MaximumLength(1000)
-                .OverridePropertyName("Description");
+            RuleFor(x => x.Description)
+                .MaximumLength(1000);
         }
     }
 }
