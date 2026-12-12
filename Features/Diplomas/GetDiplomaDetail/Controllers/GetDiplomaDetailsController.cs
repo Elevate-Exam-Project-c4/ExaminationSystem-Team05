@@ -1,5 +1,6 @@
 ﻿
 using exam_system.Features.BaseControllers;
+using exam_system.Features.Diplomas.GetDiplomaDetail.Orchestrators;
 using exam_system.Features.Diplomas.GetDiplomaDetail.Queries;
 using exam_system.Features.Diplomas.GetDiplomaDetail.ViewModels;
 using exam_system.Features.Shared;
@@ -11,9 +12,9 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.Controllers
     public class GetDiplomaDetailsController(IMediator mediator) : BaseController
     {
         [HttpGet]
-        public async Task<ActionResult<EndpointResponse<GetDiplomaDetailsViewModel>>> GetDiplomaDetails(Guid DiplomaId, Guid StudentId)
+        public async Task<ActionResult<EndpointResponse<GetDiplomaDetailsViewModel>>> GetDiplomaDetails(Guid DiplomaId)
         {
-            var result = await mediator.Send(new GetDiplomaDetailsQuery(DiplomaId, StudentId));
+            var result = await mediator.Send(new GetDiplomaDetailsOrchestrator(DiplomaId));
 
             if (!result.Success)
                 return StatusCode(result.StatusCode,EndpointResponse<GetDiplomaDetailsViewModel>.Fail( result.StatusCode,"Failed to retrieve diploma",result.Errors));

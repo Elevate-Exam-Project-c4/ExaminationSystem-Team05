@@ -6,11 +6,9 @@ using MediatR;
 
 namespace exam_system.Features.Diplomas.GetDiplomaDetail.Handlers.OrchestratorHandler;
 
-public class GetDiplomaDetailsOrchestratorHandler(IMediator mediator)
-    : IRequestHandler<GetDiplomaDetailsOrchestrator, RequestResponse<GetDiplomaDetailsDTO>>
+public class GetDiplomaDetailsOrchestratorHandler(IMediator mediator): IRequestHandler<GetDiplomaDetailsOrchestrator, RequestResponse<GetDiplomaDetailsDTO>>
 {
-    public async Task<RequestResponse<GetDiplomaDetailsDTO>> Handle(
-        GetDiplomaDetailsOrchestrator request, CancellationToken cancellationToken)
+    public async Task<RequestResponse<GetDiplomaDetailsDTO>> Handle(GetDiplomaDetailsOrchestrator request, CancellationToken cancellationToken)
     {
         var studentId = await mediator.Send(new GetStudentIdQuery(), cancellationToken);
         if (studentId is null || studentId == Guid.Empty)
