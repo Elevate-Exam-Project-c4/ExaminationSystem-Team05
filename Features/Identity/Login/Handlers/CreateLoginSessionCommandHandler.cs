@@ -65,7 +65,7 @@ public class CreateLoginSessionCommandHandler(
         var accessToken = jwtService.GenerateAccessToken(user, role);
 
         var response = new LoginResponse(
-            accessToken,
+            accessToken.Token,
             new UserInfoDto(user.Id, user.Email!, user.FullName, role),
             jwtSettings.Value.AccessTokenMinutes * 60);
 
