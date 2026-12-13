@@ -6,7 +6,7 @@ using exam_system.Features.Shared;
 using exam_system.Features.Shared.Email;
 using exam_system.Features.Shared.OTP;
 using exam_system.Features.Shared.RefreshTokenService;
-using exam_system.Features.Shared.Token;
+using exam_system.Features.Shared.TokenService;
 using exam_system.Persistence.Context;
 using exam_system.Persistence.DataAccess.Abstraction;
 using exam_system.Persistence.DataAccess.Implementation;

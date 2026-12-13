@@ -6,5 +6,6 @@ public enum QuizStartBlockReason
     Closed = 1,
     NotEnrolled = 2,
     AttemptsExhausted = 3,
-    AnotherActiveAttempt = 4
+    AnotherActiveAttempt = 4,
+    AttemptPendingFinalization=5
 }

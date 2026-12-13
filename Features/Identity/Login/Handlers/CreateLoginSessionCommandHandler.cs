@@ -4,7 +4,7 @@ using exam_system.Features.Identity.Login.Commands;
 using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.RefreshTokenService;
-using exam_system.Features.Shared.Token;
+using exam_system.Features.Shared.TokenService;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
