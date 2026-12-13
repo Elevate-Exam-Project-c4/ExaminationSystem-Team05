@@ -4,7 +4,7 @@ using exam_system.Features.Shared;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 
-namespace exam_system.Features.Identity.ForgotPassword.DTOS.Handlers
+namespace exam_system.Features.Identity.ForgotPassword.Handlers
 {
     public class ResetPasswordWithTokenCommandHandler(UserManager<ApplicationUser> userManager)
         : IRequestHandler<ResetPasswordWithTokenCommand, RequestResponse>

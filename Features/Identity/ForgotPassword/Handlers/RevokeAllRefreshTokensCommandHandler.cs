@@ -4,7 +4,7 @@ using MediatR;
 using RefreshTokenEntity = exam_system.Domain.Entities.Identity.RefreshToken;
 using Microsoft.EntityFrameworkCore;
 
-namespace exam_system.Features.Identity.ForgotPassword.DTOS.Handlers
+namespace exam_system.Features.Identity.ForgotPassword.Handlers
 {
     public class RevokeAllRefreshTokensCommandHandler(
         IGenericRepository<RefreshTokenEntity> refreshTokenRepository,
@@ -18,7 +18,10 @@ namespace exam_system.Features.Identity.ForgotPassword.DTOS.Handlers
                 .ToListAsync(ct);
 
             foreach (var token in tokens)
+            {
                 token.IsRevoked = true;
+                refreshTokenRepository.Update(token);
+            }
 
             await unitOfWork.SaveChangesAsync(ct);
 

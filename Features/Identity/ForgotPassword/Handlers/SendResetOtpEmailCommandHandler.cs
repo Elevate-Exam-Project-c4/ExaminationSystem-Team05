@@ -3,7 +3,7 @@ using exam_system.Features.Identity.ForgotPassword.Setitngs;
 using exam_system.Features.Shared.Email;
 using MediatR;
 
-namespace exam_system.Features.Identity.ForgotPassword.DTOS.Handlers
+namespace exam_system.Features.Identity.ForgotPassword.Handlers
 {
     public class SendResetOtpEmailCommandHandler(IEmailService emailService)
         : IRequestHandler<SendResetOtpEmailCommand, Unit>

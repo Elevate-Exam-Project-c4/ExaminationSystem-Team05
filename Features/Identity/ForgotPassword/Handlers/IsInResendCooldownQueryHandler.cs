@@ -5,7 +5,7 @@ using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace exam_system.Features.Identity.ForgotPassword.DTOS.Handlers
+namespace exam_system.Features.Identity.ForgotPassword.Handlers
 {
     public class IsInResendCooldownQueryHandler(IGenericRepository<PasswordResetOtp> otpRepository)
         : IRequestHandler<IsInResendCooldownQuery, bool>

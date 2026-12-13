@@ -3,7 +3,7 @@ using exam_system.Features.Identity.ForgotPassword.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 
-namespace exam_system.Features.Identity.ForgotPassword.DTOS.Handlers
+namespace exam_system.Features.Identity.ForgotPassword.Handlers
 {
     public class GetResetEligibleUserQueryHandler(UserManager<ApplicationUser> userManager)
         : IRequestHandler<GetResetEligibleUserQuery, ApplicationUser?>

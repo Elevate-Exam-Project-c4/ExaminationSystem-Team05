@@ -1,4 +1,5 @@
-﻿using exam_system.Features.Identity.ForgotPassword.Commands;
+﻿using exam_system.Common.Security;
+using exam_system.Features.Identity.ForgotPassword.Commands;
 using FluentValidation;
 
 namespace exam_system.Features.Identity.ForgotPassword.Validators
@@ -13,8 +14,7 @@ namespace exam_system.Features.Identity.ForgotPassword.Validators
                 .EmailAddress().WithMessage("Invalid email format.");
             RuleFor(x => x.resetToken)
                 .NotEmpty().WithMessage("Reset token is required.");
-            RuleFor(x => x.NewPassword)
-                .NotEmpty().WithMessage("New password is required.")
+            RuleFor(x => x.NewPassword).MustBeValidPassword()
                 .MinimumLength(6).WithMessage("New password must be at least 6 characters long.");
             RuleFor(x => x.ConfirmPassword)
                 .Equal(x => x.NewPassword).WithMessage("Passwords do not match.");

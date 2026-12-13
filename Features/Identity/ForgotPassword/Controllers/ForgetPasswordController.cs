@@ -1,9 +1,10 @@
 ﻿using exam_system.Features.Identity.ForgotPassword.Commands;
+using exam_system.Features.Identity.ForgotPassword.DTOS;
 using exam_system.Features.Identity.ForgotPassword.ViewModels;
+using exam_system.Features.Shared;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 
 namespace exam_system.Features.Identity.ForgotPassword.Controllers;
 
@@ -11,8 +12,6 @@ namespace exam_system.Features.Identity.ForgotPassword.Controllers;
 [Route("api/[controller]")]
 public class ForgotPasswordController(IMediator mediator) : ControllerBase
 {
-
-
     [HttpPost("forgot-password")]
     [AllowAnonymous]
     public async Task<IActionResult> ForgotPassword(
@@ -20,37 +19,54 @@ public class ForgotPasswordController(IMediator mediator) : ControllerBase
         CancellationToken ct)
     {
         var result = await mediator.Send(new ForgetPasswordOrchestrator(request.Email), ct);
-        return StatusCode(result.StatusCode, result);
+
+        // same shape for every outcome (neutral response)
+        return StatusCode(result.StatusCode,
+            EndpointResponse<ForgotPasswordResponse>.Ok(
+                result.Data!, result.StatusCode, "Request processed."));
     }
 
     [HttpPost("resend-reset-code")]
     [AllowAnonymous]
     public async Task<IActionResult> ResendResetCode(
-    [FromBody] ForgetPasswordVM request,
-    CancellationToken ct)
+        [FromBody] ForgetPasswordVM request,
+        CancellationToken ct)
     {
         var result = await mediator.Send(new ForgetPasswordOrchestrator(request.Email), ct);
-        return StatusCode(result.StatusCode, result);
-    }
 
-    [HttpPost("reset-password")]
-    [AllowAnonymous]
-    public async Task<IActionResult> ResetPassword(
-    [FromBody] ResetPasswordCommand command,
-    CancellationToken ct)
-    {
-        var result = await mediator.Send(command, ct);
-        return StatusCode(result.StatusCode, result);
+        return StatusCode(result.StatusCode,
+            EndpointResponse<ForgotPasswordResponse>.Ok(
+                result.Data!, result.StatusCode, "Request processed."));
     }
 
     [HttpPost("verify-reset-code")]
     [AllowAnonymous]
     public async Task<IActionResult> VerifyResetCode(
-    [FromBody] VerifyOtpVm request,
-    CancellationToken ct)
+        [FromBody] VerifyOtpVm request,
+        CancellationToken ct)
     {
         var result = await mediator.Send(
-           new VerifyOtpCommand(request.Email, request.Code), ct);
-        return StatusCode(result.StatusCode, result);
+            new VerifyResetCodeCommand(request.Email, request.Code), ct);
+
+        return StatusCode(result.StatusCode, result.Success
+            ? EndpointResponse<VerifyOtpDto>.Ok(result.Data!, result.StatusCode, "Code verified.")
+            : EndpointResponse<VerifyOtpDto>.Fail(result.StatusCode, "Verification failed.", result.Errors));
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordVm request,
+        CancellationToken ct)
+    {
+        var result = await mediator.Send(new ResetPasswordCommand(
+            request.Email,
+            request.ResetToken,
+            request.NewPassword,
+            request.ConfirmPassword), ct);
+
+        return StatusCode(result.StatusCode, result.Success
+            ? EndpointResponse.Ok(result.StatusCode, "Password reset successfully.")
+            : EndpointResponse.Fail(result.StatusCode, "Password reset failed.", result.Errors));
     }
 }

@@ -5,6 +5,6 @@ using MediatR;
 
 namespace exam_system.Features.Identity.ForgotPassword.Commands
 {
-    public record VerifyResetOtpCommand(ApplicationUser User, PasswordResetOtp Otp, string Code)
+    public record VerifyResetOtpCommand(Guid UserId, string Otp)
         : IRequest<RequestResponse<VerifyOtpDto>>;
 }

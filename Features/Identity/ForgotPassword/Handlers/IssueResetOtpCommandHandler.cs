@@ -8,7 +8,7 @@ using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace exam_system.Features.Identity.ForgotPassword.DTOS.Handlers
+namespace exam_system.Features.Identity.ForgotPassword.Handlers
 {
     public class IssueResetOtpCommandHandler(
         IGenericRepository<PasswordResetOtp> otpRepository,
@@ -30,8 +30,11 @@ namespace exam_system.Features.Identity.ForgotPassword.DTOS.Handlers
                     .Where(o => o.UserId == user.Id && !o.IsUsed && !o.IsDeleted)
                     .ToListAsync(ct);
 
-                foreach (var old in oldCodes)
+                foreach (var old in oldCodes) {
                     old.IsUsed = true;
+                    otpRepository.Update(old);
+                }
+                    
 
                 // generate + hash (inside the lambda so a retry gets a matching code)
                 var code = otpService.GenerateCode();

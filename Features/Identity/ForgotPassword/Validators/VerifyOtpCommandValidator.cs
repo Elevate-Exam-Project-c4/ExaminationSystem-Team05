@@ -1,20 +1,19 @@
-﻿using exam_system.Features.Identity.ForgotPassword.Commands;
-using FluentValidation;
+﻿using FluentValidation;
+using exam_system.Features.Identity.ForgotPassword.Commands;
 
 namespace exam_system.Features.Identity.ForgotPassword.Validators
 {
-    public class VerifyOtpCommandValidator : AbstractValidator<VerifyOtpCommand>
+    public class VerifyResetCodeCommandValidator : AbstractValidator<VerifyResetCodeCommand>
     {
-
-        public VerifyOtpCommandValidator()
+        public VerifyResetCodeCommandValidator()
         {
             RuleFor(x => x.Email)
                 .NotEmpty().WithMessage("Email is required.")
                 .EmailAddress().WithMessage("Invalid email format.");
-            RuleFor(x => x.Code)
-                .NotEmpty().WithMessage("OTP code is required.")
-                .Length(6).WithMessage("OTP code must be 6 digits.");
-        }
 
+            RuleFor(x => x.Code)
+                .NotEmpty().WithMessage("Code is required.")
+                .Matches("^[0-9]{6}$").WithMessage("Code must be exactly 6 digits.");
+        }
     }
 }
