@@ -1,0 +1,6 @@
+﻿using MediatR;
+
+namespace exam_system.Features.Identity.ForgotPassword.Commands
+{
+    public record RevokeAllRefreshTokensCommand(Guid UserId) : IRequest<Unit>;
+}
