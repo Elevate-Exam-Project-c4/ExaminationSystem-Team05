@@ -3,23 +3,21 @@ using FluentValidation;
 
 namespace exam_system.Features.Diplomas.AdminUpdateDiploma.Validators
 {
-    public class AdminUpdateDiplomaValidator : AbstractValidator<AdminUpdateDiplomaCommand>
+    public class AdminUpdateDiplomaValidator: AbstractValidator<AdminUpdateDiplomaCommand>
     {
         public AdminUpdateDiplomaValidator()
         {
-            RuleFor(x => x.AdminUpdateDiplomaDTO.Title)
+            RuleFor(x => x.Title)
+                .Cascade(CascadeMode.Stop)
                 .NotEmpty()
-                .MinimumLength(3)
-                .MaximumLength(200)
-                .OverridePropertyName("Title");
+                .Must(title => title.Trim().Length is >= 3 and <= 200)
+                .WithMessage("Title must contain 3 to 200 characters after trimming.");
 
-            RuleFor(x => x.AdminUpdateDiplomaDTO.Description)
-                .MaximumLength(1000)
-                .OverridePropertyName("Description");
+            RuleFor(x => x.Description)
+                .MaximumLength(1000);
 
-            RuleFor(x => x.AdminUpdateDiplomaDTO.DiplomaId)
-                .NotEmpty()
-                .OverridePropertyName("DiplomaId");
+            RuleFor(x => x.DiplomaId)
+                .NotEmpty();
         }
     }
 }

@@ -1,7 +1,6 @@
 ﻿using exam_system.Domain.Entities.Identity;
-using exam_system.Features.Shared.TokenService;
 
-namespace exam_system.Features.Shared.Token
+namespace exam_system.Features.Shared.TokenService
 {
     public interface IJwtService
     {

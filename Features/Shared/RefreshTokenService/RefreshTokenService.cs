@@ -1,6 +1,6 @@
 ﻿using exam_system.Domain.Entities.Identity;
 using exam_system.Features.Identity.Login.DTOS;
-using exam_system.Features.Shared.Token;
+using exam_system.Features.Shared.TokenService;
 using exam_system.Persistence.DataAccess.Abstraction;
 using Microsoft.Extensions.Options;
 using System.Security.Cryptography;

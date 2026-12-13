@@ -2,7 +2,6 @@
 using exam_system.Features.Diplomas.AdminCreateDiploma.ViewModels;
 using exam_system.Features.Diplomas.AdminDeleteDiploma.Commands;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.Commands;
-using exam_system.Features.Diplomas.AdminUpdateDiploma.DTOs;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
