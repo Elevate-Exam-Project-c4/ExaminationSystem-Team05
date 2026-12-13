@@ -26,13 +26,13 @@ namespace exam_system.Features.Identity.ForgotPassword.Orchestrators
             {
                 // change password (validates the token too)
                 var reset = await mediator.Send(
-                    new ResetPasswordWithTokenCommand(user, request.resetToken, request.NewPassword), ct);
+                    new ResetPasswordWithTokenCommand(user.UserId, request.resetToken, request.NewPassword), ct);
 
                 if (!reset.Success)
                     return reset;             
 
                 // revoke all refresh tokens (all devices)
-                await mediator.Send(new RevokeAllRefreshTokensCommand(user.Id), ct);
+                await mediator.Send(new RevokeAllRefreshTokensCommand(user.UserId), ct);
 
                 return RequestResponse.Ok();   // helper will commit
             }, ct);

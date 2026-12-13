@@ -18,6 +18,6 @@ public class VerifyResetCodeOrchestratorHandler(IMediator mediator)
         if (user is null) return invalidCode;
 
         // 2) verify + issue token (the handler loads and updates the OTP itself)
-        return await mediator.Send(new VerifyResetOtpCommand(user.Id, request.Code), ct);
+        return await mediator.Send(new VerifyResetOtpCommand(user.UserId, request.Code), ct);
     }
 }

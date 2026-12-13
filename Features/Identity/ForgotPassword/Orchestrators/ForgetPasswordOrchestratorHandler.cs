@@ -23,14 +23,14 @@ namespace exam_system.Features.Identity.ForgotPassword.Orchestrators
             if (user is null) return neutral;
 
             // 2) cooldown?
-            var inCooldown = await mediator.Send(new IsInResendCooldownQuery(user.Id), ct);
+            var inCooldown = await mediator.Send(new IsInResendCooldownQuery(user.UserId), ct);
             if (inCooldown) return neutral;
 
             // 3) invalidate old + create new (atomic)
-            var issued = await mediator.Send(new IssueResetOtpCommand(user), ct);
+            var issued = await mediator.Send(new IssueResetOtpCommand(user.UserId), ct);
             if (!issued.Success)
             {
-                logger.LogError("Failed to issue reset OTP for user {UserId}", user.Id);
+                logger.LogError("Failed to issue reset OTP for user {UserId}", user.UserId);
                 return neutral;
             }
 
@@ -42,7 +42,7 @@ namespace exam_system.Features.Identity.ForgotPassword.Orchestrators
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Failed to send reset email for user {UserId}", user.Id);
+                logger.LogError(ex, "Failed to send reset email for user {UserId}", user.UserId);
             }
 
             return neutral;

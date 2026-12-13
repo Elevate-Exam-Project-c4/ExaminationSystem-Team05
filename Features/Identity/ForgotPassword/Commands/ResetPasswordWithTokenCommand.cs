@@ -4,6 +4,6 @@ using MediatR;
 
 namespace exam_system.Features.Identity.ForgotPassword.Commands
 {
-    public record ResetPasswordWithTokenCommand(ApplicationUser User, string Token, string NewPassword)
+    public record ResetPasswordWithTokenCommand(Guid UserId, string Token, string NewPassword)
         : IRequest<RequestResponse>;
 }

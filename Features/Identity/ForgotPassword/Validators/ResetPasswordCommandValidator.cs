@@ -14,8 +14,7 @@ namespace exam_system.Features.Identity.ForgotPassword.Validators
                 .EmailAddress().WithMessage("Invalid email format.");
             RuleFor(x => x.resetToken)
                 .NotEmpty().WithMessage("Reset token is required.");
-            RuleFor(x => x.NewPassword).MustBeValidPassword()
-                .MinimumLength(6).WithMessage("New password must be at least 6 characters long.");
+            RuleFor(x => x.NewPassword).MustBeValidPassword();
             RuleFor(x => x.ConfirmPassword)
                 .Equal(x => x.NewPassword).WithMessage("Passwords do not match.");
         }

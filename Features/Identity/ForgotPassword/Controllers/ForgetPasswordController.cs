@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace exam_system.Features.Identity.ForgotPassword.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/auth")]
 public class ForgotPasswordController(IMediator mediator) : ControllerBase
 {
     [HttpPost("forgot-password")]
@@ -20,10 +20,11 @@ public class ForgotPasswordController(IMediator mediator) : ControllerBase
     {
         var result = await mediator.Send(new ForgetPasswordOrchestrator(request.Email), ct);
 
-        // same shape for every outcome (neutral response)
-        return StatusCode(result.StatusCode,
-            EndpointResponse<ForgotPasswordResponse>.Ok(
-                result.Data!, result.StatusCode, "Request processed."));
+        return StatusCode(result.StatusCode, result.Success
+            ? EndpointResponse<ForgotPasswordResponse>.Ok(
+                result.Data!, result.StatusCode, "Request processed.")
+            : EndpointResponse<ForgotPasswordResponse>.Fail(
+                result.StatusCode, "Invalid request.", result.Errors));
     }
 
     [HttpPost("resend-reset-code")]
@@ -34,9 +35,11 @@ public class ForgotPasswordController(IMediator mediator) : ControllerBase
     {
         var result = await mediator.Send(new ForgetPasswordOrchestrator(request.Email), ct);
 
-        return StatusCode(result.StatusCode,
-            EndpointResponse<ForgotPasswordResponse>.Ok(
-                result.Data!, result.StatusCode, "Request processed."));
+        return StatusCode(result.StatusCode, result.Success
+            ? EndpointResponse<ForgotPasswordResponse>.Ok(
+                result.Data!, result.StatusCode, "Request processed.")
+            : EndpointResponse<ForgotPasswordResponse>.Fail(
+                result.StatusCode, "Invalid request.", result.Errors));
     }
 
     [HttpPost("verify-reset-code")]
@@ -49,8 +52,10 @@ public class ForgotPasswordController(IMediator mediator) : ControllerBase
             new VerifyResetCodeCommand(request.Email, request.Code), ct);
 
         return StatusCode(result.StatusCode, result.Success
-            ? EndpointResponse<VerifyOtpDto>.Ok(result.Data!, result.StatusCode, "Code verified.")
-            : EndpointResponse<VerifyOtpDto>.Fail(result.StatusCode, "Verification failed.", result.Errors));
+            ? EndpointResponse<VerifyOtpDto>.Ok(
+                result.Data!, result.StatusCode, "Code verified.")
+            : EndpointResponse<VerifyOtpDto>.Fail(
+                result.StatusCode, "Verification failed.", result.Errors));
     }
 
     [HttpPost("reset-password")]

@@ -4,5 +4,5 @@ using MediatR;
 
 namespace exam_system.Features.Identity.ForgotPassword.Commands
 {
-    public record IssueResetOtpCommand(ApplicationUser User) : IRequest<RequestResponse<string>>;
+    public record IssueResetOtpCommand(Guid UserId) : IRequest<RequestResponse<string>>;
 }

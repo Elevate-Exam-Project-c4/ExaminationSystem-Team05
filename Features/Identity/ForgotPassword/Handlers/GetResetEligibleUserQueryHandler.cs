@@ -1,4 +1,5 @@
 ﻿using exam_system.Domain.Entities.Identity;
+using exam_system.Features.Identity.ForgotPassword.DTOS;
 using exam_system.Features.Identity.ForgotPassword.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -6,9 +7,9 @@ using Microsoft.AspNetCore.Identity;
 namespace exam_system.Features.Identity.ForgotPassword.Handlers
 {
     public class GetResetEligibleUserQueryHandler(UserManager<ApplicationUser> userManager)
-        : IRequestHandler<GetResetEligibleUserQuery, ApplicationUser?>
+        : IRequestHandler<GetResetEligibleUserQuery, ResetEligibleUserDto?>
     {
-        public async Task<ApplicationUser?> Handle(
+        public async Task<ResetEligibleUserDto?> Handle(
             GetResetEligibleUserQuery request, CancellationToken cancellationToken)
         {
             var user = await userManager.FindByEmailAsync(request.Email.Trim());
@@ -17,7 +18,7 @@ namespace exam_system.Features.Identity.ForgotPassword.Handlers
             if (user is null || user.IsDeleted || !user.EmailConfirmed)
                 return null;
 
-            return user;
+            return new ResetEligibleUserDto(user.Email!, user.FullName, user.Id);
         }
     }
 }

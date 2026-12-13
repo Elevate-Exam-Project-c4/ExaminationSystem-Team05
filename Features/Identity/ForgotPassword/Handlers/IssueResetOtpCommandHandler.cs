@@ -19,7 +19,14 @@ namespace exam_system.Features.Identity.ForgotPassword.Handlers
     {
         public async Task<RequestResponse<string>> Handle(IssueResetOtpCommand request, CancellationToken ct)
         {
-            var user = request.User;
+            var user = await userManager.FindByIdAsync(request.UserId.ToString());
+            if(user is null)
+                return RequestResponse<string>.Fail(
+                    StatusCodes.Status404NotFound,
+                    new Dictionary<string, string[]>
+                    {
+                        { "UserId", ["User not found"] }
+                    });
 
             return await unitOfWork.ExecuteInTransactionAsync(async () =>
             {
