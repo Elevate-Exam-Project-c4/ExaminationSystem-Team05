@@ -1,4 +1,4 @@
-using exam_system.Features.Quizzes.AdminCreateQuiz.Commands;
+using exam_system.Features.Quizzes.AdminCreateQuiz.Orchestrators;
 using exam_system.Features.Quizzes.AdminCreateQuiz.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
@@ -17,7 +17,7 @@ public class AdminCreateQuizController(IMediator mediator) : ControllerBase
         [FromBody] AdminCreateQuizViewModel model,
         CancellationToken cancellationToken)
     {
-        var command = new AdminCreateQuizCommand(
+        var orchestrator = new AdminCreateQuizOrchestrator(
             model.DiplomaId,
             model.Title,
             model.Instructions,
@@ -27,7 +27,7 @@ public class AdminCreateQuizController(IMediator mediator) : ControllerBase
             model.PassScore,
             model.MaximumAttempts);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await mediator.Send(orchestrator, cancellationToken);
         if (!result.Success)
         {
             return StatusCode(
