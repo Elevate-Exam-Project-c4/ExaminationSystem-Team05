@@ -10,11 +10,14 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.Controllers
 
     public class GetDiplomaDetailsController(IMediator mediator) : BaseController
     {
-        [HttpGet]
-        public async Task<ActionResult<EndpointResponse<GetDiplomaDetailsViewModel>>>
-      GetDiplomaDetails(Guid DiplomaId)
+        [HttpGet("~/api/diplomas/{diplomaId:guid}")]
+        public async Task<ActionResult<EndpointResponse<GetDiplomaDetailsViewModel>>>GetDiplomaDetails(Guid diplomaId, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new GetDiplomaDetailsOrchestrator(DiplomaId));
+            if (diplomaId == Guid.Empty)
+                return BadRequest(EndpointResponse.Fail(400, "Invalid diploma ID."));
+
+            var result = await mediator.Send(
+                new GetDiplomaDetailsOrchestrator(diplomaId), cancellationToken);
 
             if (!result.Success) return StatusCode(result.StatusCode,EndpointResponse<GetDiplomaDetailsViewModel>.Fail( result.StatusCode,"Failed to retrieve diploma",result.Errors));
 
