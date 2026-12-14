@@ -1,5 +1,4 @@
 using exam_system.Features.Quizzes.AdminCreateQuiz.Commands;
-using exam_system.Features.Quizzes.AdminCreateQuiz.DTOs;
 using exam_system.Features.Quizzes.AdminCreateQuiz.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
@@ -18,19 +17,17 @@ public class AdminCreateQuizController(IMediator mediator) : ControllerBase
         [FromBody] AdminCreateQuizViewModel model,
         CancellationToken cancellationToken)
     {
-        var dto = new AdminCreateQuizDTO
-        {
-            DiplomaId = model.DiplomaId,
-            Title = model.Title,
-            Instructions = model.Instructions,
-            StartDate = model.StartDate,
-            EndDate = model.EndDate,
-            DurationMinutes = model.DurationMinutes,
-            PassScore = model.PassScore,
-            MaximumAttempts = model.MaximumAttempts
-        };
+        var command = new AdminCreateQuizCommand(
+            model.DiplomaId,
+            model.Title,
+            model.Instructions,
+            model.StartDate,
+            model.EndDate,
+            model.DurationMinutes,
+            model.PassScore,
+            model.MaximumAttempts);
 
-        var result = await mediator.Send(new AdminCreateQuizCommand(dto), cancellationToken);
+        var result = await mediator.Send(command, cancellationToken);
         if (!result.Success)
         {
             return StatusCode(

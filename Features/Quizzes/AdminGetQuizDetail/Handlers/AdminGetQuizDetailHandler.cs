@@ -17,7 +17,7 @@ public class AdminGetQuizDetailHandler(IGenericRepository<Quiz> quizRepo)
     {
         var dto = await quizRepo.GetAll()
             .AsNoTracking()
-            .Where(q => q.Id == request.QuizId && !q.IsDeleted)
+            .Where(q => q.Id == request.QuizId && !q.IsDeleted && !q.Diploma.IsDeleted)
             .Select(q => new AdminQuizDetailDto
             {
                 QuizId = q.Id,

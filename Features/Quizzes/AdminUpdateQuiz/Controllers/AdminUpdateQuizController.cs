@@ -1,5 +1,4 @@
 using exam_system.Features.Quizzes.AdminUpdateQuiz.Commands;
-using exam_system.Features.Quizzes.AdminUpdateQuiz.DTOs;
 using exam_system.Features.Quizzes.AdminUpdateQuiz.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
@@ -19,19 +18,17 @@ public class AdminUpdateQuizController(IMediator mediator) : ControllerBase
         [FromBody] AdminUpdateQuizViewModel model,
         CancellationToken cancellationToken)
     {
-        var dto = new AdminUpdateQuizDTO
-        {
-            QuizId = quizId,
-            Title = model.Title,
-            Instructions = model.Instructions,
-            StartDate = model.StartDate,
-            EndDate = model.EndDate,
-            DurationMinutes = model.DurationMinutes,
-            PassScore = model.PassScore,
-            MaximumAttempts = model.MaximumAttempts
-        };
+        var command = new AdminUpdateQuizCommand(
+            quizId,
+            model.Title,
+            model.Instructions,
+            model.StartDate,
+            model.EndDate,
+            model.DurationMinutes,
+            model.PassScore,
+            model.MaximumAttempts);
 
-        var result = await mediator.Send(new AdminUpdateQuizCommand(dto), cancellationToken);
+        var result = await mediator.Send(command, cancellationToken);
         if (!result.Success)
         {
             return StatusCode(

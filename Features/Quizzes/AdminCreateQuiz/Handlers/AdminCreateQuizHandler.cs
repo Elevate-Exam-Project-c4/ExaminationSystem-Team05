@@ -17,10 +17,8 @@ public class AdminCreateQuizHandler(
         AdminCreateQuizCommand request,
         CancellationToken cancellationToken)
     {
-        var data = request.AdminCreateQuizDTO;
-
         var diplomaResult = await mediator.Send(
-            new AdminGetDiplomaDetailQuery(data.DiplomaId),
+            new AdminGetDiplomaDetailQuery(request.DiplomaId),
             cancellationToken);
 
         if (!diplomaResult.Success)
@@ -29,20 +27,20 @@ public class AdminCreateQuizHandler(
                 StatusCodes.Status404NotFound,
                 new Dictionary<string, string[]>
                 {
-                    { nameof(data.DiplomaId), ["Diploma not found or has been deleted."] }
+                    { nameof(request.DiplomaId), ["Diploma not found or has been deleted."] }
                 });
         }
 
         var quiz = new Quiz
         {
-            DiplomaId = data.DiplomaId,
-            Title = data.Title.Trim(),
-            Instructions = data.Instructions?.Trim(),
-            StartDate = data.StartDate!.Value,
-            EndDate = data.EndDate!.Value,
-            DurationMinutes = data.DurationMinutes,
-            PassScore = data.PassScore ?? 60m,
-            MaxAttempts = data.MaximumAttempts,
+            DiplomaId = request.DiplomaId,
+            Title = request.Title.Trim(),
+            Instructions = request.Instructions?.Trim(),
+            StartDate = request.StartDate!.Value,
+            EndDate = request.EndDate!.Value,
+            DurationMinutes = request.DurationMinutes,
+            PassScore = request.PassScore ?? 60m,
+            MaxAttempts = request.MaximumAttempts,
             Status = QuizStatus.Draft
         };
 

@@ -7,53 +7,46 @@ public class AdminUpdateQuizCommandValidator : AbstractValidator<AdminUpdateQuiz
 {
     public AdminUpdateQuizCommandValidator()
     {
-        RuleFor(x => x.AdminUpdateQuizDTO.QuizId)
-            .NotEmpty()
-            .OverridePropertyName("QuizId");
+        RuleFor(x => x.QuizId)
+            .NotEmpty();
 
-        RuleFor(x => x.AdminUpdateQuizDTO.Title)
+        RuleFor(x => x.Title)
             .NotEmpty()
             .Must(title => title is not null && title.Trim().Length >= 3)
             .WithMessage("Title must be at least 3 characters.")
             .Must(title => title is null || title.Trim().Length <= 200)
-            .WithMessage("Title must not exceed 200 characters.")
-            .OverridePropertyName("Title");
+            .WithMessage("Title must not exceed 200 characters.");
 
-        RuleFor(x => x.AdminUpdateQuizDTO.StartDate)
+        RuleFor(x => x.StartDate)
             .NotNull()
             .WithMessage("StartDate is required.")
             .Must(date => !date.HasValue || date.Value.Kind == DateTimeKind.Utc)
-            .WithMessage("StartDate must be a UTC date/time.")
-            .OverridePropertyName("StartDate");
+            .WithMessage("StartDate must be a UTC date/time.");
 
-        RuleFor(x => x.AdminUpdateQuizDTO.EndDate)
+        RuleFor(x => x.EndDate)
             .NotNull()
             .WithMessage("EndDate is required.")
             .Must(date => !date.HasValue || date.Value.Kind == DateTimeKind.Utc)
-            .WithMessage("EndDate must be a UTC date/time.")
-            .OverridePropertyName("EndDate");
+            .WithMessage("EndDate must be a UTC date/time.");
 
-        RuleFor(x => x.AdminUpdateQuizDTO)
-            .Must(dto => dto.EndDate!.Value > dto.StartDate!.Value)
+        RuleFor(x => x)
+            .Must(cmd => cmd.EndDate!.Value > cmd.StartDate!.Value)
             .When(x =>
-                x.AdminUpdateQuizDTO.StartDate.HasValue &&
-                x.AdminUpdateQuizDTO.EndDate.HasValue &&
-                x.AdminUpdateQuizDTO.StartDate.Value.Kind == DateTimeKind.Utc &&
-                x.AdminUpdateQuizDTO.EndDate.Value.Kind == DateTimeKind.Utc)
+                x.StartDate.HasValue &&
+                x.EndDate.HasValue &&
+                x.StartDate.Value.Kind == DateTimeKind.Utc &&
+                x.EndDate.Value.Kind == DateTimeKind.Utc)
             .WithMessage("EndDate must be strictly later than StartDate.")
-            .OverridePropertyName("EndDate");
+            .OverridePropertyName(nameof(AdminUpdateQuizCommand.EndDate));
 
-        RuleFor(x => x.AdminUpdateQuizDTO.DurationMinutes)
+        RuleFor(x => x.DurationMinutes)
+            .GreaterThan(0);
+
+        RuleFor(x => x.PassScore)
+            .InclusiveBetween(0m, 100m);
+
+        RuleFor(x => x.MaximumAttempts)
             .GreaterThan(0)
-            .OverridePropertyName("DurationMinutes");
-
-        RuleFor(x => x.AdminUpdateQuizDTO.PassScore)
-            .InclusiveBetween(0m, 100m)
-            .OverridePropertyName("PassScore");
-
-        RuleFor(x => x.AdminUpdateQuizDTO.MaximumAttempts)
-            .GreaterThan(0)
-            .When(x => x.AdminUpdateQuizDTO.MaximumAttempts.HasValue)
-            .OverridePropertyName("MaximumAttempts");
+            .When(x => x.MaximumAttempts.HasValue);
     }
 }
