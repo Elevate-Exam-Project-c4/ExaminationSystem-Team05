@@ -18,12 +18,12 @@ namespace exam_system.Features.Attempts.ReviewAttempt.Handlers
             var now = DateTime.UtcNow;
             var quizAttempt = await quizAttemptRepo.GetAll()
                 .Where(qa => !qa.IsDeleted && qa.Id == request.AttemptId
-                && qa.StudentId == request.StudentId
-                && qa.Status == AttemptStatus.InProgress
-                && qa.Deadline > now)
+                && qa.StudentId == request.StudentId)
                 .Select(qa => new
                 {
                     qa.Id,
+                    qa.Status,
+                    qa.Deadline,
                     Questions = qa.Questions
                     .OrderBy(q => q.OrderIndex)
                     .Select(q => new
@@ -42,8 +42,13 @@ namespace exam_system.Features.Attempts.ReviewAttempt.Handlers
                     [nameof(request.AttemptId)] = new[] { "Attempt was not found" }
                 });
             }
-
-            
+            if(quizAttempt.Status != AttemptStatus.InProgress || quizAttempt.Deadline <= now)
+            {
+                return RequestResponse<ReviewAttemptDto>.Fail(400, new Dictionary<string, string[]>
+                {
+                    [nameof(request.AttemptId)] = new[] { "Attempt is not available for review" }
+                });
+            }
 
             var Questions = quizAttempt.Questions
                 .Select(q => new ReviewQuestionStatusDto(

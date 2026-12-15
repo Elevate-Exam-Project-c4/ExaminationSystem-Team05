@@ -41,7 +41,7 @@ namespace exam_system.Features.Attempts.ReviewAttempt.Controllers
                 AttemptId: result.Data!.AttemptId,
                 TotalQuestions: totalQuestions,
                 AnsweredCount: answeredCount,
-                UnansweredCount: totalQuestions - answeredCount,
+                UnansweredCount: result.Data!.UnansweredCount,
                 Questions: Questions
                 );
 

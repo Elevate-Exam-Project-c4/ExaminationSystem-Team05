@@ -1,0 +1,13 @@
+﻿namespace exam_system.Features.Attempts.GetAttemptResults.Dtos
+{
+    public class AttemptQuestionResultDto
+    {
+        public int QuestionNumber { get; set; }
+        public string? QuestionText { get; set; }
+        public IReadOnlyList<AttemptOptionResultDto>? Options { get; set; }
+        public Guid? SelectedOptionId { get; set; }
+        public bool IsCorrect { get; set; }
+        public Guid? CorrectOptionId { get; set; }
+        public string? Explanation { get; set; }
+    }
+}
