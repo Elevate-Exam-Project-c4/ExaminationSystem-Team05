@@ -27,7 +27,16 @@ namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers
                 new GetOverAttemptsQuery(),
                 cancellationToken);
 
-            if (!overdueResult.Success || overdueResult.Data is null || overdueResult.Data.Count == 0)
+            if (!overdueResult.Success)
+                return RequestResponse.Fail(overdueResult.StatusCode, overdueResult.Errors);
+
+            if (overdueResult.Data is null)
+                return RequestResponse.Fail(500, new Dictionary<string, string[]>
+                {
+                    { "Recovery", new[] { "The overdue attempts list is missing." } }
+                });
+
+            if (overdueResult.Data.Count == 0)
                 return RequestResponse.Ok();
 
             foreach (var attemptId in overdueResult.Data)
@@ -40,13 +49,22 @@ namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers
 
                     if (!result.Success)
                     {
-                        _logger.LogInformation(
-                            "Skipped attempt {AttemptId} during recovery. StatusCode: {StatusCode}",
-                            attemptId,
-                            result.StatusCode);
+                        if (result.StatusCode == 404)
+                        {
+                            _logger.LogInformation(
+                                "Skipped attempt {AttemptId} during recovery: not found or deleted.",
+                                attemptId);
+                        }
+                        else
+                        {
+                            _logger.LogWarning(
+                                "Recovery could not finalize attempt {AttemptId}. StatusCode: {StatusCode}",
+                                attemptId,
+                                result.StatusCode);
+                        }
                     }
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     _logger.LogError(
                         ex,

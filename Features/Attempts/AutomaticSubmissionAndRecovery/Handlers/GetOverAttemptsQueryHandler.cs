@@ -9,7 +9,7 @@ using MediatR;
 namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers
 {
     public sealed class GetOverAttemptsQueryHandler
-     : IRequestHandler<GetOverAttemptsQuery, RequestResponse<List<Guid>>>
+      : IRequestHandler<GetOverAttemptsQuery, RequestResponse<List<Guid>>>
     {
         private readonly IGenericRepository<QuizAttempt> _attemptRepository;
 
@@ -23,12 +23,14 @@ namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers
             CancellationToken cancellationToken)
         {
             var nowUtc = DateTime.UtcNow;
+            var studentId = request.StudentId;
 
             var overdueAttemptIds = await _attemptRepository
                 .GetAll()
                 .Where(a => !a.IsDeleted
                          && a.Status == AttemptStatus.InProgress
-                         && a.Deadline <= nowUtc)
+                         && a.Deadline <= nowUtc
+                         && (studentId == null || a.StudentId == studentId))
                 .OrderBy(a => a.Deadline)
                 .Select(a => a.Id)
                 .ToListAsync(cancellationToken);

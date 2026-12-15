@@ -14,9 +14,14 @@ namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Jobs
 
         public async Task ExecuteAsync(CancellationToken cancellationToken)
         {
-            await _mediator.Send(
+            var result = await _mediator.Send(
                 new RecoverOverdueAttemptsOrchestrator(),
                 cancellationToken);
+            if(!result.Success)
+            {
+                throw new InvalidOperationException(
+                    $"Recovering overdue attempts failed with status {result.StatusCode}.");
+            }
         }
     }
 }

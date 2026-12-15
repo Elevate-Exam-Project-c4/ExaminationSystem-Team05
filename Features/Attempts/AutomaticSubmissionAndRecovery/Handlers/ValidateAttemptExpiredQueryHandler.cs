@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers
 {
     public sealed class ValidateAttemptExpiredQueryHandler
-     : IRequestHandler<ValidateAttemptExpiredQuery, RequestResponse>
+         : IRequestHandler<ValidateAttemptExpiredQuery, RequestResponse<AttemptExpiryResult>>
     {
         private readonly IGenericRepository<QuizAttempt> _attemptRepository;
 
@@ -18,7 +18,8 @@ namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers
             _attemptRepository = attemptRepository;
         }
 
-        public async Task<RequestResponse> Handle(ValidateAttemptExpiredQuery request,
+        public async Task<RequestResponse<AttemptExpiryResult>> Handle(
+            ValidateAttemptExpiredQuery request,
             CancellationToken cancellationToken)
         {
             var nowUtc = DateTime.UtcNow;
@@ -35,15 +36,21 @@ namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (attempt is null)
-                return RequestResponse.Fail(404, new Dictionary<string, string[]> { { "Attempt", new[] { "Attempt not found or deleted." } } });
+                return RequestResponse<AttemptExpiryResult>.Fail(404, new Dictionary<string, string[]>
+                {
+                    { "Attempt", new[] { "Attempt not found or deleted." } }
+                });
 
             if (attempt.Status != AttemptStatus.InProgress)
-                return RequestResponse.Fail(400, new Dictionary<string, string[]> { { "Attempt", new[] { "Attempt is already closed." } } });
+                return RequestResponse<AttemptExpiryResult>.Ok(
+                    new AttemptExpiryResult(AttemptExpiryState.AlreadyFinalized, attempt.Deadline));
 
             if (attempt.Deadline > nowUtc)
-                return RequestResponse.Fail(409, new Dictionary<string, string[]> { { "Attempt", new[] { "Attempt deadline has not been reached yet." } } });
+                return RequestResponse<AttemptExpiryResult>.Ok(
+                    new AttemptExpiryResult(AttemptExpiryState.NotDue, attempt.Deadline));
 
-            return RequestResponse.Ok();
+            return RequestResponse<AttemptExpiryResult>.Ok(
+                new AttemptExpiryResult(AttemptExpiryState.Due, attempt.Deadline));
         }
     }
 }
