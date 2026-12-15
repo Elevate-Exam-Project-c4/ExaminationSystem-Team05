@@ -48,6 +48,8 @@
     <Folder Include="Features\Identity\RefreshToken\Validators\" />
     <Folder Include="Features\Identity\VerifyEmailOtp\Orchestrators\" />
     <Folder Include="Features\Identity\VerifyEmailOtp\Queries\" />
+    <Folder Include="Features\Quizzes\AdminQuizPublishCheck\Commands\" />
+    <Folder Include="Features\Quizzes\AdminQuizPublishCheck\Validators\" />
     <Folder Include="Migrations\" />
     <Folder Include="Migrations\" />
     <Folder Include="Persistence\DataAccess\" />
