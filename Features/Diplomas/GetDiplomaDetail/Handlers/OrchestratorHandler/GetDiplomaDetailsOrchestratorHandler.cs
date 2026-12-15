@@ -26,22 +26,24 @@ public class GetDiplomaDetailsOrchestratorHandler(IMediator mediator):IRequestHa
             .Select(quiz =>
             {
                 var studentAttempt = unresolvedAttempts.FirstOrDefault(a => a.QuizId == quiz.QuizId);
-
-                var canResume = studentAttempt is not null &&studentAttempt.Deadline > DateTime.UtcNow;
-
-                var hasExpiredAttempt = studentAttempt is not null &&studentAttempt.Deadline < DateTime.UtcNow;
-
-                var hasOtherUnresolvedAttempt = unresolvedAttempts.FirstOrDefault(a => a.QuizId != quiz.QuizId) is not null;
+                var canResume = studentAttempt is not null && studentAttempt.Deadline > DateTime.UtcNow;
+                var hasExpiredAttempt = studentAttempt is not null && studentAttempt.Deadline <= DateTime.UtcNow;
+                var otherAttempt = unresolvedAttempts.FirstOrDefault(a => a.QuizId != quiz.QuizId);
 
                 var canStart = quiz.CanStart;
                 var blockingReason = quiz.BlockingReason;
 
-                if (hasExpiredAttempt)
+                if (canResume)
                 {
                     canStart = false;
-                    blockingReason =QuizStartBlockReason.AttemptPendingFinalization;
+                    blockingReason = null;
                 }
-                else if (!canResume && hasOtherUnresolvedAttempt)
+                else if (hasExpiredAttempt || (otherAttempt is not null && otherAttempt.Deadline <= DateTime.UtcNow))
+                {
+                    canStart = false;
+                    blockingReason = QuizStartBlockReason.AttemptPendingFinalization;
+                }
+                else if (otherAttempt is not null)
                 {
                     canStart = false;
                     blockingReason = QuizStartBlockReason.AnotherActiveAttempt;
@@ -49,7 +51,7 @@ public class GetDiplomaDetailsOrchestratorHandler(IMediator mediator):IRequestHa
 
                 return quiz with
                 {
-                    AttemptId = canResume? studentAttempt!.AttemptId: null,
+                    AttemptId = canResume ? studentAttempt!.AttemptId : null,
                     CanResume = canResume,
                     CanStart = canStart,
                     BlockingReason = blockingReason
