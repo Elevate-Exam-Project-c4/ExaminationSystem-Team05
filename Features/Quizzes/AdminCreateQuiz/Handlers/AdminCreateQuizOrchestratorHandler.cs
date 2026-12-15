@@ -14,7 +14,7 @@ public class AdminCreateQuizOrchestratorHandler(IMediator mediator)
         CancellationToken cancellationToken)
     {
         var diplomaResult = await mediator.Send(
-            new AdminGetDiplomaDetailQuery(request.DiplomaId),
+            new AdminGetDiplomaDetailsQuery(request.DiplomaId),
             cancellationToken);
 
         if (!diplomaResult.Success)
