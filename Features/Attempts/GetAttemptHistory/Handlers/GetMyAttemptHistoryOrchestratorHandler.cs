@@ -10,9 +10,9 @@ using MediatR;
 namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
 {
     public class GetMyAttemptHistoryOrchestratorHandler :
-          IRequestHandler<
-        GetMyAttemptHistoryOrchestrator,
-        RequestResponse<PaginatedResult<AttemptHistoryDTO>>>
+         IRequestHandler<
+       GetMyAttemptHistoryOrchestrator,
+       RequestResponse<PaginatedResult<AttemptHistoryDTO>>>
     {
         private readonly IMediator _mediator;
 
@@ -30,22 +30,28 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
                     { "Unauthorized", new string[] { "Current user ID could not be identified." } }
 
                 };
-                return RequestResponse<PaginatedResult<AttemptHistoryDTO>>.Fail(401 ,errors);
+                return RequestResponse<PaginatedResult<AttemptHistoryDTO>>.Fail(401, errors);
 
             }
 
-            var overdueResult = await _mediator.Send( new GetOverAttemptsQuery(studentResponse.Data),cancellationToken);
+            var overdueResult = await _mediator.Send(new GetOverAttemptsQuery(studentResponse.Data), cancellationToken);
 
-            if (overdueResult.Success && overdueResult.Data is not null)
+            if (!overdueResult.Success || overdueResult.Data is null)
+                return RequestResponse<PaginatedResult<AttemptHistoryDTO>>.Fail(
+                    overdueResult.Success ? 500 : overdueResult.StatusCode,
+                    overdueResult.Errors);
+
+            foreach (var attemptId in overdueResult.Data)
             {
-                foreach (var attemptId in overdueResult.Data)
-                {
-                    await _mediator.Send(
-                        new FinalizeExpiredAttemptOrchestrator(attemptId),
-                        cancellationToken);
-                }
+                var finalized = await _mediator.Send(
+                    new FinalizeExpiredAttemptOrchestrator(attemptId),
+                    cancellationToken);
+
+                // A missing/deleted attempt is an intentional skip; any other failure is surfaced.
+                if (!finalized.Success && finalized.StatusCode != 404)
+                    return RequestResponse<PaginatedResult<AttemptHistoryDTO>>.Fail(
+                        finalized.StatusCode, finalized.Errors);
             }
-            // for studentResponse.Data before querying attempt history once EXAM-21/22 is implemented.
 
             var query = new GetMyAttemptHistoryQuery(studentResponse.Data, request.PageNumber, request.PageSize);
             return await _mediator.Send(query, cancellationToken);
