@@ -1,3 +1,5 @@
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Orchestrators;
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Queries;
 using exam_system.Features.Attempts.GetAttemptHistory.DTOs;
 using exam_system.Features.Attempts.GetAttemptHistory.Orchestrators;
 using exam_system.Features.Attempts.GetAttemptHistory.Queries;
@@ -32,7 +34,17 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
 
             }
 
-            // TODO (EXAM-21/22): Invoke the shared expired-attempt reconciliation command/service
+            var overdueResult = await _mediator.Send( new GetOverAttemptsQuery(studentResponse.Data),cancellationToken);
+
+            if (overdueResult.Success && overdueResult.Data is not null)
+            {
+                foreach (var attemptId in overdueResult.Data)
+                {
+                    await _mediator.Send(
+                        new FinalizeExpiredAttemptOrchestrator(attemptId),
+                        cancellationToken);
+                }
+            }
             // for studentResponse.Data before querying attempt history once EXAM-21/22 is implemented.
 
             var query = new GetMyAttemptHistoryQuery(studentResponse.Data, request.PageNumber, request.PageSize);
