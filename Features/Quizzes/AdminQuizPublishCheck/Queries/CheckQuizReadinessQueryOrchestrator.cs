@@ -4,5 +4,6 @@ using MediatR;
 
 namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Queries
 {
-    public sealed record CheckQuizReadinessQuery(Guid QuizId) : IRequest<RequestResponse<QuizReadinessDto>>;
+    public sealed record CheckQuizReadinessQueryOrchestrator(Guid QuizId) 
+        : IRequest<RequestResponse<QuizReadinessDto>>;
 }

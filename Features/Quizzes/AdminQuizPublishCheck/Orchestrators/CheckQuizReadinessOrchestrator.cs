@@ -6,29 +6,33 @@ using MediatR;
 namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Orchestrators
 {
     public class CheckQuizReadinessOrchestrator(IMediator mediator)
-        : IRequestHandler<CheckQuizReadinessQuery, RequestResponse<QuizReadinessDto>>
+        : IRequestHandler<CheckQuizReadinessQueryOrchestrator, RequestResponse<QuizReadinessDto>>
     {
         public async Task<RequestResponse<QuizReadinessDto>> Handle(
-            CheckQuizReadinessQuery request, CancellationToken cancellationToken)
+            CheckQuizReadinessQueryOrchestrator request, CancellationToken cancellationToken)
         {
             // get the quiz readiness data
-            var quiz = await mediator.Send(new GetQuizReadinessDataQuery(request.QuizId), cancellationToken);
+            var quizResponse = await mediator
+                .Send(new GetQuizReadinessDataQuery(request.QuizId), cancellationToken);
 
-            if (quiz is null)
+            if (!quizResponse.Success)
             {
                 return RequestResponse<QuizReadinessDto>.Fail(
-                    404,
-                    new Dictionary<string, string[]>
-                    {
-                        ["quiz"] = ["Quiz not found."]
-                    });
+                    quizResponse.StatusCode,
+                    quizResponse.Errors);
             }
+
+            var quiz = quizResponse.Data!;
 
             var checks = new List<ReadinessCheckDto>();
 
-            var links = quiz.QuizQuestions.ToList();
-            var activeQuestions = links
-                .Where(x => !x.IsDeleted && !x.Question.IsDeleted)
+            // only current (non-detached) memberships
+            var currentLinks = quiz.QuizQuestions
+                .Where(x => !x.IsDeleted)
+                .ToList();
+
+            var activeQuestions = currentLinks
+                .Where(x => !x.Question.IsDeleted)
                 .ToList();
 
             // has active questions
@@ -41,11 +45,11 @@ namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Orchestrators
                     : [new ReadinessIssueDto { Message = "Quiz has no active questions." }]
             });
 
-            //  no deleted or invalid content
+            // no deleted or invalid content
             var contentIssues = new List<ReadinessIssueDto>();
-            foreach (var x in links)
+            foreach (var x in currentLinks)
             {
-                if (x.IsDeleted || x.Question.IsDeleted)
+                if (x.Question.IsDeleted)
                 {
                     contentIssues.Add(new ReadinessIssueDto
                     {
@@ -62,7 +66,8 @@ namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Orchestrators
                         Message = "Question text is empty."
                     });
 
-                foreach (var o in x.Question.QuestionOptions)
+                // only current option links
+                foreach (var o in x.Question.QuestionOptions.Where(o => !o.IsDeleted))
                 {
                     if (o.Option.IsDeleted)
                         contentIssues.Add(new ReadinessIssueDto
@@ -87,13 +92,12 @@ namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Orchestrators
                 Issues = contentIssues
             });
 
-            //  no duplicate positions
+            // no duplicate positions
             checks.Add(new ReadinessCheckDto
             {
                 Code = ReadinessCodes.NoDuplicatePositions,
                 Title = "No duplicate question positions",
-                Issues = links
-                    .Where(x => !x.IsDeleted)
+                Issues = currentLinks
                     .GroupBy(x => x.OrderIndex)
                     .Where(g => g.Count() > 1)
                     .Select(g => new ReadinessIssueDto
@@ -103,13 +107,14 @@ namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Orchestrators
                     .ToList()
             });
 
-            //  choices min two
+            // choices min two
             checks.Add(new ReadinessCheckDto
             {
                 Code = ReadinessCodes.ChoicesMinTwo,
                 Title = "Each question has at least two active choices",
                 Issues = activeQuestions
-                    .Where(x => x.Question.QuestionOptions.Count(o => !o.Option.IsDeleted) < 2)
+                    .Where(x => x.Question.QuestionOptions
+                        .Count(o => o is { IsDeleted: false, Option.IsDeleted: false }) < 2)
                     .Select(x => new ReadinessIssueDto
                     {
                         QuestionId = x.QuestionId,
@@ -118,37 +123,50 @@ namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Orchestrators
                     .ToList()
             });
 
-            //  choise distinct
+            // choices distinct (+ choice positions)
             var distinctIssues = new List<ReadinessIssueDto>();
             foreach (var x in activeQuestions)
             {
-                var opts = x.Question.QuestionOptions.Where(o => !o.Option.IsDeleted).ToList();
+                var opts = x.Question.QuestionOptions
+                    .Where(o => o is { IsDeleted: false, Option.IsDeleted: false })
+                    .ToList();
 
                 foreach (var g in opts.GroupBy(o => o.Option.Id).Where(g => g.Count() > 1))
+                {
                     distinctIssues.Add(new ReadinessIssueDto
                     {
                         QuestionId = x.QuestionId,
                         ChoiceId = g.Key,
                         Message = "Duplicate choice ID."
                     });
+                }
 
                 foreach (var g in opts
-                    .GroupBy(o => (o.Option.Text ?? string.Empty).Trim().ToLowerInvariant())
-                    .Where(g => g.Count() > 1))
+                             .GroupBy(o => (o.Option.Text ?? string.Empty).Trim().ToLowerInvariant())
+                             .Where(g => g.Count() > 1))
+                {
                     distinctIssues.Add(new ReadinessIssueDto
                     {
                         QuestionId = x.QuestionId,
                         Message = $"Duplicate choice text '{g.First().Option.Text?.Trim()}'."
                     });
+                }
+
+                foreach (var g in opts.GroupBy(o => o.OrderIndex).Where(g => g.Count() > 1))
+                    distinctIssues.Add(new ReadinessIssueDto
+                    {
+                        QuestionId = x.QuestionId,
+                        Message = $"Choice position {g.Key} is used by {g.Count()} choices."
+                    });
             }
             checks.Add(new ReadinessCheckDto
             {
                 Code = ReadinessCodes.ChoicesDistinct,
-                Title = "Choices have distinct IDs and text",
+                Title = "Choices have distinct IDs, text and positions",
                 Issues = distinctIssues
             });
 
-            //  single correct answer
+            // single correct answer
             checks.Add(new ReadinessCheckDto
             {
                 Code = ReadinessCodes.SingleCorrectAnswer,
@@ -157,7 +175,8 @@ namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Orchestrators
                     .Select(x => new
                     {
                         x.QuestionId,
-                        Count = x.Question.QuestionOptions.Count(o => !o.Option.IsDeleted && o.IsCorrect)
+                        Count = x.Question.QuestionOptions
+                            .Count(o => o is { IsDeleted: false, Option.IsDeleted: false, IsCorrect: true })
                     })
                     .Where(x => x.Count != 1)
                     .Select(x => new ReadinessIssueDto
@@ -178,17 +197,17 @@ namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Orchestrators
                     : [new ReadinessIssueDto { Message = "DurationMinutes must be greater than 0." }]
             });
 
-            // valid pass score
+            // valid pass score (0 is allowed)
             checks.Add(new ReadinessCheckDto
             {
                 Code = ReadinessCodes.ValidPassScore,
                 Title = "Pass score is between 0 and 100",
-                Issues = quiz.PassScore > 0 && quiz.PassScore <= 100
+                Issues = quiz.PassScore is >= 0 and <= 100
                     ? []
-                    : [new ReadinessIssueDto { Message = "PassScore must be greater than 0 and at most 100." }]
+                    : [new ReadinessIssueDto { Message = "PassScore must be between 0 and 100." }]
             });
 
-            //  valid max attempts
+            // valid max attempts
             checks.Add(new ReadinessCheckDto
             {
                 Code = ReadinessCodes.ValidMaxAttempts,
@@ -198,13 +217,13 @@ namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Orchestrators
                     : [new ReadinessIssueDto { Message = "MaxAttempts must be at least 1." }]
             });
 
-            //  VALID_DATES
+            // valid dates
             var dateIssues = new List<ReadinessIssueDto>();
-            if (quiz.StartDate == default)
+            if (quiz.StartDate == null)
                 dateIssues.Add(new ReadinessIssueDto { Message = "StartDate is required." });
-            if (quiz.EndDate == default)
+            if (quiz.EndDate == null)
                 dateIssues.Add(new ReadinessIssueDto { Message = "EndDate is required." });
-            if (quiz.StartDate != default && quiz.EndDate != default && quiz.EndDate <= quiz.StartDate)
+            if (quiz is { StartDate: not null, EndDate: not null } && quiz.EndDate <= quiz.StartDate)
                 dateIssues.Add(new ReadinessIssueDto { Message = "EndDate must be later than StartDate." });
 
             checks.Add(new ReadinessCheckDto
