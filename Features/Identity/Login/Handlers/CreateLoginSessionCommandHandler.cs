@@ -3,27 +3,21 @@ using exam_system.Domain.Entities.Identity;
 using exam_system.Features.Identity.Login.Commands;
 using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Shared;
-using exam_system.Features.Shared.RefreshTokenService;
-using exam_system.Features.Shared.Token;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
 
 namespace exam_system.Features.Identity.Login.Handlers;
 
 public class CreateLoginSessionCommandHandler(
     UserManager<ApplicationUser> userManager,
     IUnitOfWork unitOfWork,
-    IJwtService jwtService,
-    IRefreshTokenService refreshTokenService,
-    IOptions<JwtSettings> jwtSettings,
     ILogger<CreateLoginSessionCommandHandler> logger)
-    : IRequestHandler<CreateLoginSessionCommand, RequestResponse<LoginResult>>
+    : IRequestHandler<CreateLoginSessionCommand, RequestResponse<LoginSessionResult>>
 {
     private const string InvalidCredentials = "Invalid email or password";
 
-    public async Task<RequestResponse<LoginResult>> Handle(CreateLoginSessionCommand request, CancellationToken ct)
+    public async Task<RequestResponse<LoginSessionResult>> Handle(CreateLoginSessionCommand request, CancellationToken ct)
     {
         unitOfWork.ClearChangeTracker();
 
@@ -61,21 +55,13 @@ public class CreateLoginSessionCommandHandler(
             return Fail(500, "Could not complete login, please try again later");
         }
 
-        var refresh = await refreshTokenService.CreateAsync(user.Id, ct);
-        var accessToken = jwtService.GenerateAccessToken(user, role);
-
-        var response = new LoginResponse(
-            accessToken,
-            new UserInfoDto(user.Id, user.Email!, user.FullName, role),
-            jwtSettings.Value.AccessTokenMinutes * 60);
-
-        return RequestResponse<LoginResult>.Ok(
-            new LoginResult(response, refresh.Token, refresh.ExpiresAt));
+        return RequestResponse<LoginSessionResult>.Ok(
+            new LoginSessionResult(user.Id, user.Email!, user.FullName, role));
     }
 
-    private static RequestResponse<LoginResult> Fail(int status, string message) =>
-    RequestResponse<LoginResult>.Fail(status, new Dictionary<string, string[]>
-    {
-        ["credentials"] = [message]
-    });
+    private static RequestResponse<LoginSessionResult> Fail(int status, string message) =>
+        RequestResponse<LoginSessionResult>.Fail(status, new Dictionary<string, string[]>
+        {
+            ["credentials"] = [message]
+        });
 }

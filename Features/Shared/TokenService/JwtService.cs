@@ -1,5 +1,4 @@
-﻿using exam_system.Domain.Entities.Identity;
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -11,12 +10,12 @@ public class JwtService(IOptions<JwtSettings> settings) : IJwtService
 {
     private readonly JwtSettings _settings = settings.Value;
 
-    public string GenerateAccessToken(ApplicationUser user, string role)
+    public string GenerateAccessToken(Guid userId, string email, string fullName, string role)
     {
         var claims = new List<Claim>
         {
-            new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new(JwtRegisteredClaimNames.Email, user.Email!),
+            new(JwtRegisteredClaimNames.Sub, userId.ToString()),
+            new(JwtRegisteredClaimNames.Email, email),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(ClaimTypes.Role, role)
         };

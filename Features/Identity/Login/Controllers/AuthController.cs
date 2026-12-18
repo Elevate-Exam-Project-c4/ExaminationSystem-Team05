@@ -22,7 +22,7 @@ namespace exam_system.Features.Identity.Login.Controllers
         [EnableRateLimiting("auth")]
         public async Task<IActionResult> Login([FromBody] LoginViewModel model, CancellationToken ct)
         {
-            var result = await mediator.Send(new LoginCommand(model.Email, model.Password), ct);
+            var result = await mediator.Send(new LoginOrchestrator(model.Email, model.Password), ct);
 
             if (!result.Success)
             {
