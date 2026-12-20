@@ -288,6 +288,12 @@ namespace exam_system.Migrations
                     b.Property<bool?>("Passed")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("QuizDurationMinutesSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("QuizEndDateSnapshot")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("QuizId")
                         .HasColumnType("uniqueidentifier");
 
@@ -338,6 +344,8 @@ namespace exam_system.Migrations
                             t.HasCheckConstraint("CK_QuizAttempts_Deadline_After_StartTime", "[Deadline] > [StartTime]");
 
                             t.HasCheckConstraint("CK_QuizAttempts_PassScoreSnapshot", "[PassScoreSnapshot] >= 0 AND [PassScoreSnapshot] <= 100");
+
+                            t.HasCheckConstraint("CK_QuizAttempts_QuizDurationMinutesSnapshot", "[QuizDurationMinutesSnapshot] IS NULL OR [QuizDurationMinutesSnapshot] > 0");
 
                             t.HasCheckConstraint("CK_QuizAttempts_Score", "[Score] IS NULL OR ([Score] >= 0 AND [Score] <= 100)");
 

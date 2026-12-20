@@ -1,0 +1,23 @@
+﻿using exam_system.Features.Identity.ForgotPassword.Commands;
+using exam_system.Features.Identity.ForgotPassword.DTOS;
+using exam_system.Features.Identity.ForgotPassword.Queries;
+using exam_system.Features.Shared;
+using MediatR;
+
+public class VerifyResetCodeOrchestratorHandler(IMediator mediator)
+    : IRequestHandler<VerifyResetCodeCommand, RequestResponse<VerifyOtpDto>>
+{
+    public async Task<RequestResponse<VerifyOtpDto>> Handle(VerifyResetCodeCommand request, CancellationToken ct)
+    {
+        var invalidCode = RequestResponse<VerifyOtpDto>.Fail(
+            StatusCodes.Status400BadRequest,
+            new Dictionary<string, string[]> { { "Code", ["Invalid code"] } });
+
+        // 1) eligible user? (exists, confirmed, not deleted)
+        var user = await mediator.Send(new GetResetEligibleUserQuery(request.Email), ct);
+        if (user is null) return invalidCode;
+
+        // 2) verify + issue token (the handler loads and updates the OTP itself)
+        return await mediator.Send(new VerifyResetOtpCommand(user.UserId, request.Code), ct);
+    }
+}

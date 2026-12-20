@@ -2,6 +2,11 @@
 using exam_system.Domain.Entities.Identity;
 using exam_system.Features.Identity.Login.Commands;
 using exam_system.Features.Shared;
+<<<<<<< HEAD
+=======
+using exam_system.Features.Shared.RefreshTokenService;
+using exam_system.Features.Shared.TokenService;
+>>>>>>> origin/master
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -55,7 +60,20 @@ public class CreateLoginSessionCommandHandler(
             return Fail(500, "Could not complete login, please try again later");
         }
 
+<<<<<<< HEAD
         return RequestResponse<bool>.Ok(true);
+=======
+        var refresh = await refreshTokenService.CreateAsync(user.Id, ct);
+        var accessToken = jwtService.GenerateAccessToken(user, role);
+
+        var response = new LoginResponse(
+            accessToken.Token,
+            new UserInfoDto(user.Id, user.Email!, user.FullName, role),
+            jwtSettings.Value.AccessTokenMinutes * 60);
+
+        return RequestResponse<LoginResult>.Ok(
+            new LoginResult(response, refresh.Token, refresh.ExpiresAt));
+>>>>>>> origin/master
     }
 
     private static RequestResponse<bool> Fail(int status, string message) =>

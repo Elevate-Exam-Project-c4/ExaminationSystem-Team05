@@ -1,9 +1,9 @@
 ﻿using exam_system.Domain.Entities.Identity;
 
-namespace exam_system.Features.Shared.Token
+namespace exam_system.Features.Shared.TokenService
 {
     public interface IJwtService
     {
-        string GenerateAccessToken(Guid userId, string email, string fullName, string role);
+        AccessTokenResult GenerateAccessToken(ApplicationUser user, string role);
     }
 }

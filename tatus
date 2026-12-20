@@ -1,0 +1,35 @@
+[33m3e77661[m[33m ([m[1;31morigin/Features/SetStructure[m[33m)[m set structure
+D	Migrations/20261128183145_AddIdentityAndOtpCodes.Designer.cs
+D	Migrations/20261128183145_AddIdentityAndOtpCodes.cs
+D	Migrations/20261128215724_AddExaminationTables.Designer.cs
+R050	Migrations/20261128215724_AddExaminationTables.cs	Migrations/20261130135331_IntialCreate.cs
+M	Migrations/AppDbContextModelSnapshot.cs
+[33mc11126c[m[33m ([m[1;31morigin/revert-6-Develop[m[33m)[m Revert "Develop"
+D	Migrations/20261128183145_AddIdentityAndOtpCodes.Designer.cs
+D	Migrations/20261128183145_AddIdentityAndOtpCodes.cs
+D	Migrations/20261128215724_AddExaminationTables.Designer.cs
+D	Migrations/20261128215724_AddExaminationTables.cs
+D	Migrations/AppDbContextModelSnapshot.cs
+[33mf22e7d7[m remove migrations
+D	Migrations/20261128215724_AddExaminationTables.Designer.cs
+D	Migrations/20261128215724_AddExaminationTables.cs
+D	Migrations/20261129160717_updateTable.Designer.cs
+D	Migrations/20261129160717_updateTable.cs
+D	Migrations/20261129162955_LastupdateMig.Designer.cs
+D	Migrations/20261129162955_LastupdateMig.cs
+M	Migrations/AppDbContextModelSnapshot.cs
+[33m1722273[m last update Migrations
+A	Migrations/20261129162955_LastupdateMig.Designer.cs
+A	Migrations/20261129162955_LastupdateMig.cs
+[33m7890b61[m AddMigrations
+A	Migrations/20261129160717_updateTable.Designer.cs
+A	Migrations/20261129160717_updateTable.cs
+M	Migrations/AppDbContextModelSnapshot.cs
+[33mbeb210b[m[33m ([m[1;31morigin/Features/Configurations[m[33m, [m[1;32mFeatures/Configurations[m[33m)[m Configure examination entities and add schema migration
+A	Migrations/20261128215724_AddExaminationTables.Designer.cs
+A	Migrations/20261128215724_AddExaminationTables.cs
+M	Migrations/AppDbContextModelSnapshot.cs
+[33m51a4b9e[m set structure
+A	Migrations/20261128183145_AddIdentityAndOtpCodes.Designer.cs
+A	Migrations/20261128183145_AddIdentityAndOtpCodes.cs
+A	Migrations/AppDbContextModelSnapshot.cs
