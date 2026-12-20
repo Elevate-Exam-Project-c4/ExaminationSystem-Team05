@@ -1,18 +1,18 @@
-﻿using exam_system.Domain.Entities.Identity;
-using exam_system.Features.Identity.Login.Commands;
+﻿using exam_system.Features.Identity.Login.Commands;
 using exam_system.Features.Shared;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
+using RefreshTokenEntity = exam_system.Domain.Entities.Identity.RefreshToken;
 
 namespace exam_system.Features.Identity.Login.Handlers
 {
-    public class CreateRefreshTokenCommandHandler(IGenericRepository<RefreshToken> refreshTokensRepository)
+    public class CreateRefreshTokenCommandHandler(IGenericRepository<RefreshTokenEntity> refreshTokensRepository)
         : IRequestHandler<CreateRefreshTokenCommand, RequestResponse<bool>>
     {
         public async Task<RequestResponse<bool>> Handle(CreateRefreshTokenCommand request, CancellationToken cancellationToken)
         {
             // add the refresh token to the database
-            await refreshTokensRepository.AddAsync(new RefreshToken
+            await refreshTokensRepository.AddAsync(new RefreshTokenEntity
             {
                 UserId = request.UserId,
                 TokenHash = request.TokenHash,

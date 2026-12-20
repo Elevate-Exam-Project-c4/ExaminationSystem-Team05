@@ -1,5 +1,4 @@
 using exam_system.Features.Identity.Login.Commands;
-using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Identity.Login.ViewModels;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.RefreshTokenService;
@@ -19,7 +18,7 @@ public class LoginController(IMediator mediator) : ControllerBase
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> Login([FromBody] LoginViewModel model, CancellationToken ct)
     {
-        var result = await mediator.Send(new LoginCommand(model.Email, model.Password), ct);
+        var result = await mediator.Send(new LoginOrchestrator(model.Email, model.Password), ct);
 
         if (!result.Success)
         {
@@ -31,7 +30,13 @@ public class LoginController(IMediator mediator) : ControllerBase
         var data = result.Data!;
         RefreshTokenCookie.Set(Response, data.RefreshToken, data.RefreshTokenExpiresAt);
 
+        var dto = data.Response;
+        var vm = new LoginResponseVM(
+            dto.AccessToken,
+            new UserInfoVM(dto.User.Id, dto.User.Email, dto.User.FullName, dto.User.Role),
+            dto.ExpiresIn);
+
         return StatusCode(result.StatusCode,
-            EndpointResponse<LoginResponse>.Ok(data.Response, result.StatusCode, "Login successful"));
+            EndpointResponse<LoginResponseVM>.Ok(vm, result.StatusCode, "Login successful"));
     }
 }

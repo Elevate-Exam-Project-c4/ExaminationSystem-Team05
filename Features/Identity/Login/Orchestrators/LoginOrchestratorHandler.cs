@@ -2,7 +2,7 @@
 using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Identity.Login.Queries;
 using exam_system.Features.Shared;
-using exam_system.Features.Shared.Token;
+using exam_system.Features.Shared.TokenService;
 using MediatR;
 using Microsoft.Extensions.Options;
 

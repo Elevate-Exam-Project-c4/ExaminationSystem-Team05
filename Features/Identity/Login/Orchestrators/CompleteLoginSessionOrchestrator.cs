@@ -3,7 +3,7 @@ using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Identity.Login.Queries;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.RefreshTokenService;
-using exam_system.Features.Shared.Token;
+using exam_system.Features.Shared.TokenService;
 using MediatR;
 
 namespace exam_system.Features.Identity.Login.Orchestrators
@@ -53,7 +53,7 @@ namespace exam_system.Features.Identity.Login.Orchestrators
             // 5. return the result
             return RequestResponse<CompleteLoginSessionResult>.Ok(
                 new CompleteLoginSessionResult(
-                    accessToken,
+                    accessToken.Token,
                     refreshToken.Token,
                     refreshToken.ExpiresAt,
                     sessionData));

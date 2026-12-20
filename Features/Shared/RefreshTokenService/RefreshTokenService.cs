@@ -8,7 +8,9 @@ using System.Text;
 
 namespace exam_system.Features.Shared.RefreshTokenService
 {
-    public class RefreshTokenService( IOptions<JwtSettings> settings) : IRefreshTokenService
+    public class RefreshTokenService(
+        IGenericRepository<RefreshToken> refreshTokens,
+        IOptions<JwtSettings> settings) : IRefreshTokenService
     {
         public RefreshTokenResult Generate()
         {
@@ -18,12 +20,21 @@ namespace exam_system.Features.Shared.RefreshTokenService
             return new RefreshTokenResult(rawToken, expiresAt);
         }
 
-<<<<<<< HEAD
         public string Hash(string rawToken) =>
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
-=======
-        public string Hash(string token) =>
-            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
->>>>>>> origin/master
+
+        public async Task<RefreshTokenResult> CreateAsync(Guid userId, CancellationToken ct = default)
+        {
+            var generated = Generate();
+
+            await refreshTokens.AddAsync(new RefreshToken
+            {
+                UserId = userId,
+                TokenHash = Hash(generated.Token),
+                ExpiresAt = generated.ExpiresAt
+            }, ct);
+
+            return generated;
+        }
     }
 }
