@@ -1,20 +1,15 @@
-﻿using exam_system.Domain.Entities.Identity;
-using exam_system.Features.Identity.Login.Commands;
+﻿using exam_system.Features.Identity.Login.Commands;
 using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Identity.Login.Queries;
 using exam_system.Features.Shared;
-using exam_system.Features.Shared.RefreshTokenService;
 using exam_system.Features.Shared.Token;
 using MediatR;
 using Microsoft.Extensions.Options;
-using System.Linq.Expressions;
 
 namespace exam_system.Features.Identity.Login.Orchestrators;
 
 public class LoginOrchestratorHandler(
     IMediator mediator,
-    IJwtService jwtService,
-    IRefreshTokenService refreshTokenService,
     IOptions<JwtSettings> jwtSettings,
     ILogger<LoginOrchestratorHandler> logger)
     : IRequestHandler<LoginOrchestrator, RequestResponse<LoginResult>>
@@ -54,66 +49,59 @@ public class LoginOrchestratorHandler(
             return Fail(500, "Could not process login, please try again later");
         }
 
-        // 1) create the login session (retry on concurrency conflicts only)
-        LoginSessionResult? sessionData = null;
+        // complete the successful login in ONE transaction
+        // (session update + refresh token + access token), retry on concurrency conflicts only
+        CompleteLoginSessionResult? completed = null;
         var lastStatus = 409;
 
         for (var attempt = 1; attempt <= MaxSessionAttempts; attempt++)
         {
-            var session = await mediator.Send(
-                new CreateLoginSessionCommand(verifiedUserId, verifiedStamp), ct);
+            var result = await mediator.Send(
+                new CompleteLoginSessionCommand(verifiedUserId, verifiedStamp), ct);
 
-            if (session.Success && session.Data is { } data)
+            if (result.Success && result.Data is { } data)
             {
-                sessionData = data;
+                completed = data;
                 break;
             }
 
-            lastStatus = session.StatusCode;
-            if (session.StatusCode != 409)
-                return Fail(session.StatusCode, MessageFor(session.StatusCode));
+            lastStatus = result.StatusCode;
+            if (result.StatusCode != 409)
+                return RequestResponse<LoginResult>.Fail(result.StatusCode, result.Errors);
         }
 
-        if (sessionData is null)
+        if (completed is null)
             return Fail(lastStatus, "Could not complete login, please try again");
 
-        // 2) generate the refresh token (pure, no persistence) and store only its hash
-        var refresh = refreshTokenService.Generate();
-        var hashed = refreshTokenService.Hash(refresh.Token);
-
-        var stored = await mediator.Send(
-            new CreateRefreshTokenCommand(sessionData.UserId, hashed, refresh.ExpiresAt), ct);
-
-        if (!stored.Success)
-        {
-            logger.LogError("Could not store refresh token for {UserId} (status {StatusCode})",
-                sessionData.UserId, stored.StatusCode);
-            return Fail(500, "Could not complete login, please try again later");
-        }
-
-        // 3) generate the access token
-       
-        var accessToken = jwtService.GenerateAccessToken
-              (sessionData.UserId, sessionData.Email, sessionData.FullName, sessionData.Role);
-
-        var user = new UserInfoDto(sessionData.UserId, sessionData.Email, sessionData.FullName, sessionData.Role);
-        var response = new LoginResponse(accessToken, user, jwtSettings.Value.AccessTokenMinutes * 60);
+        var session = completed.User;
+        var user = new UserInfoDto(session.UserId, session.Email, session.FullName, session.Role);
+        var response = new LoginResponse(
+            completed.AccessToken, user, jwtSettings.Value.AccessTokenMinutes * 60);
 
         return RequestResponse<LoginResult>.Ok(
-            new LoginResult(response, refresh.Token, refresh.ExpiresAt));
+            new LoginResult(response, completed.RawRefreshToken, completed.RefreshTokenExpiresAt));
     }
-
-    private static string MessageFor(int status) => status switch
-    {
-        401 => InvalidCredentials,
-        423 => "Account is locked due to too many failed attempts. Try again later.",
-        403 => "Email verification is required before you can log in",
-        _ => "Could not complete login, please try again later"
-    };
 
     private void ReportUnrecordedFailedLogin(Guid userId, int statusCode)
     {
-        // unchanged
+        switch (statusCode)
+        {
+            case 404:
+                logger.LogInformation(
+                    "Failed login not recorded: account {UserId} no longer exists", userId);
+                break;
+
+            case 409:
+                logger.LogWarning(
+                    "Failed login counter update conflicted for {UserId}", userId);
+                break;
+
+            default:
+                logger.LogError(
+                    "Failed login counter update failed for {UserId} (status {StatusCode})",
+                    userId, statusCode);
+                break;
+        }
     }
 
     private static RequestResponse<LoginResult> Fail(int status, string message) =>

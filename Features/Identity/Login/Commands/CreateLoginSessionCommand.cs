@@ -6,5 +6,5 @@ using MediatR;
 namespace exam_system.Features.Identity.Login.Commands
 {
     public record CreateLoginSessionCommand(Guid UserId, string VerifiedSecurityStamp)
-        : IRequest<RequestResponse<LoginSessionResult>>, ITransactionalRequest;
+        : IRequest<RequestResponse<bool>>;
 }

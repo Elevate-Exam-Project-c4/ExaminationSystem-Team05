@@ -1,7 +1,6 @@
 ﻿using exam_system.Common.Enums;
 using exam_system.Domain.Entities.Identity;
 using exam_system.Features.Identity.Login.Commands;
-using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Shared;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
@@ -13,11 +12,11 @@ public class CreateLoginSessionCommandHandler(
     UserManager<ApplicationUser> userManager,
     IUnitOfWork unitOfWork,
     ILogger<CreateLoginSessionCommandHandler> logger)
-    : IRequestHandler<CreateLoginSessionCommand, RequestResponse<LoginSessionResult>>
+    : IRequestHandler<CreateLoginSessionCommand, RequestResponse<bool>>
 {
     private const string InvalidCredentials = "Invalid email or password";
 
-    public async Task<RequestResponse<LoginSessionResult>> Handle(CreateLoginSessionCommand request, CancellationToken ct)
+    public async Task<RequestResponse<bool>> Handle(CreateLoginSessionCommand request, CancellationToken ct)
     {
         unitOfWork.ClearChangeTracker();
 
@@ -35,8 +34,9 @@ public class CreateLoginSessionCommandHandler(
         if (!user.EmailConfirmed || user.AccountStatus != AccountStatus.Active)
             return Fail(403, "Email verification is required before you can log in");
 
-        var role = (await userManager.GetRolesAsync(user)).FirstOrDefault();
-        if (role is null)
+        // validation only: the role data itself is read later by GetLoginSessionDataQuery
+        var roles = await userManager.GetRolesAsync(user);
+        if (!roles.Any())
             return Fail(403, "No role is assigned to this account");
 
         user.AccessFailedCount = 0;
@@ -55,12 +55,11 @@ public class CreateLoginSessionCommandHandler(
             return Fail(500, "Could not complete login, please try again later");
         }
 
-        return RequestResponse<LoginSessionResult>.Ok(
-            new LoginSessionResult(user.Id, user.Email!, user.FullName, role));
+        return RequestResponse<bool>.Ok(true);
     }
 
-    private static RequestResponse<LoginSessionResult> Fail(int status, string message) =>
-        RequestResponse<LoginSessionResult>.Fail(status, new Dictionary<string, string[]>
+    private static RequestResponse<bool> Fail(int status, string message) =>
+        RequestResponse<bool>.Fail(status, new Dictionary<string, string[]>
         {
             ["credentials"] = [message]
         });

@@ -1,13 +1,11 @@
 using exam_system.Features.Identity.Login.Commands;
-using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Identity.Login.ViewModels;
 using exam_system.Features.Shared;
-using exam_system.Features.Shared.Token;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
+
 
 namespace exam_system.Features.Identity.Login.Controllers
 {
@@ -40,7 +38,13 @@ namespace exam_system.Features.Identity.Login.Controllers
                 Expires = new DateTimeOffset(DateTime.SpecifyKind(result.Data.RefreshTokenExpiresAt, DateTimeKind.Utc))
             });
 
-            return Ok(EndpointResponse<LoginResponse>.Ok(result.Data.Response, 200, "Login successful"));
+            var dto = result.Data.Response;
+            var vm = new LoginResponseVM(
+                         dto.AccessToken,
+                         new UserInfoVM(dto.User.Id, dto.User.Email, dto.User.FullName, dto.User.Role),
+                         dto.ExpiresIn);
+
+            return Ok(EndpointResponse<LoginResponseVM>.Ok(vm, 200, "Login successful"));
         }
     }
 }
