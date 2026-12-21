@@ -3,6 +3,7 @@ using exam_system.Domain.Entities.Attempts;
 using exam_system.Features.Attempts.SubmitAttempt.DTO;
 using exam_system.Features.Attempts.SubmitAttempt.Queries;
 using exam_system.Features.Shared;
+using exam_system.Features.Shared.Extensions;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -65,26 +66,21 @@ namespace exam_system.Features.Attempts.SubmitAttempt.Handlers
 
             var bestScore = await _attemptRepository
                 .GetAll()
-                .Where(a => !a.IsDeleted
-                         && a.StudentId == request.StudentId
-                         && a.QuizId == attempt.QuizId
-                         && a.Status != AttemptStatus.InProgress
-                         && a.Score != null)
+                .WithFinalizedScore()
+                .Where(a => a.StudentId == request.StudentId && a.QuizId == attempt.QuizId)
                 .MaxAsync(a => (decimal?)a.Score, cancellationToken) ?? score;
 
-            DateTime? reviewReleaseAt = attempt.QuizEndDateSnapshot.HasValue && attempt.QuizDurationMinutesSnapshot.HasValue?
-                attempt.QuizEndDateSnapshot.Value.AddMinutes(attempt.QuizDurationMinutesSnapshot.Value):null;
+            var reviewReleaseAt = QuizAttempt.CalculateReviewReleaseAt(
+                attempt.QuizEndDateSnapshot, attempt.QuizDurationMinutesSnapshot);
 
             var hasUnfinalizedAttempts = await _attemptRepository
                 .GetAll()
-                .AnyAsync(a => a.QuizId == attempt.QuizId
-                            && !a.IsDeleted
-                            && a.Status == AttemptStatus.InProgress,
+                .InProgress()
+                .AnyAsync(a => a.QuizId == attempt.QuizId,
                           cancellationToken);
 
-            var isReviewAvailable = reviewReleaseAt.HasValue
-                && DateTime.UtcNow >= reviewReleaseAt.Value
-                && !hasUnfinalizedAttempts;
+            var isReviewAvailable = QuizAttempt.CanReleaseReview(
+                attempt.Status, reviewReleaseAt, DateTime.UtcNow, hasUnfinalizedAttempts);
 
             var unansweredQuestions = Math.Max(0, attempt.TotalQuestions - attempt.AnsweredQuestions);
 

@@ -26,4 +26,16 @@ public class QuizAttempt : BaseEntity
     public Quiz Quiz { get; set; } = null!;
     public ICollection<AttemptQuestion> Questions { get; set; } = new List<AttemptQuestion>();
     public ICollection<AttemptAnswer> Answers { get; set; } = new List<AttemptAnswer>();
+
+    public static DateTime? CalculateReviewReleaseAt(DateTime? quizEndDate, int? durationMinutes)
+        => quizEndDate.HasValue && durationMinutes.HasValue
+            ? quizEndDate.Value.AddMinutes(durationMinutes.Value)
+            : null;
+
+    public static bool CanReleaseReview(AttemptStatus status, DateTime? reviewReleaseAt,
+        DateTime nowUtc, bool hasUnfinalizedAttempts)
+        => status != AttemptStatus.InProgress
+            && reviewReleaseAt.HasValue
+            && nowUtc >= reviewReleaseAt.Value
+            && !hasUnfinalizedAttempts;
 }
