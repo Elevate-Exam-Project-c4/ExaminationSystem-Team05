@@ -62,7 +62,7 @@ public class RotateRefreshTokenCommandHandler(
             return RefreshTokenErrors.ServerError<RotatedTokensResult>();
         }
 
-        var accessToken = jwtService.GenerateAccessToken(user, role);
+        var accessToken = jwtService.GenerateAccessToken(user.Id, user.Email!, user.FullName, role);
         var newRefreshToken = await tokenService.CreateAsync(user.Id, ct);
 
         return RequestResponse<RotatedTokensResult>.Ok(new RotatedTokensResult(
