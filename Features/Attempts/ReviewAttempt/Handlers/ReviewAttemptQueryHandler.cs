@@ -50,21 +50,21 @@ namespace exam_system.Features.Attempts.ReviewAttempt.Handlers
                 });
             }
 
-            var Questions = quizAttempt.Questions
+            var questions = quizAttempt.Questions
                 .Select(q => new ReviewQuestionStatusDto(
                     QuestionNumber: q.OrderIndex + 1,
                     IsAnswered: q.IsAnswered))
                 .ToList();
 
-            var answeredCount = Questions.Count(q => q.IsAnswered);
-            var totalQuestions = Questions.Count();
+            var answeredCount = questions.Count(q => q.IsAnswered);
+            var totalQuestions = questions.Count;
 
             var result = new ReviewAttemptDto
                 (AttemptId:quizAttempt.Id,
                 TotalQuestions: totalQuestions,
                 AnsweredCount : answeredCount,
                 UnansweredCount : totalQuestions - answeredCount,
-                Questions: Questions
+                Questions: questions
                 );
 
             return RequestResponse<ReviewAttemptDto>.Ok(result);

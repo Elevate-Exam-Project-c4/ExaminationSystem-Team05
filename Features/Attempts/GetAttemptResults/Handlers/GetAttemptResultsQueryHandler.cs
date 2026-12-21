@@ -1,9 +1,9 @@
 ﻿using exam_system.Common.Enums;
 using exam_system.Domain.Entities.Attempts;
-using exam_system.Domain.Entities.Quizzes;
 using exam_system.Features.Attempts.GetAttemptResults.Dtos;
 using exam_system.Features.Attempts.GetAttemptResults.Queries;
 using exam_system.Features.Shared;
+using exam_system.Features.Shared.Extensions;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -16,25 +16,43 @@ namespace exam_system.Features.Attempts.GetAttemptResults.Handlers
 
         public async Task<RequestResponse<AttemptResultDto>> Handle(GetAttemptResultsQuery request, CancellationToken cancellationToken)
         {
-            var QuizAttempt = await quizAttemptRepo.GetAll()
-                .Where(qa => qa.Id == request.AttemptId
-                 && !qa.IsDeleted).FirstOrDefaultAsync(cancellationToken);
+            var attempts = quizAttemptRepo.GetAll().Where(a => !a.IsDeleted);
+            var scoredAttempts = attempts.WithFinalizedScore();
+            var openAttempts = attempts.InProgress();
+            var attempt = await attempts
+                .Where(qa => qa.Id == request.AttemptId)
+                .Select(qa => new
+                {
+                    qa.Id,
+                    qa.StudentId,
+                    qa.Status,
+                    qa.Score,
+                    qa.Passed,
+                    qa.SubmittedAt,
+                    qa.QuizEndDateSnapshot,
+                    qa.QuizDurationMinutesSnapshot,
+                    BestScore = scoredAttempts
+                        .Where(a => a.StudentId == qa.StudentId && a.QuizId == qa.QuizId)
+                        .Max(a => a.Score),
+                    HasUnfinalizedAttempts = openAttempts.Any(a => a.QuizId == qa.QuizId)
+                })
+                .FirstOrDefaultAsync(cancellationToken);
            
-            if (QuizAttempt == null)
+            if (attempt == null)
             {
                 return RequestResponse<AttemptResultDto>.Fail(404, new Dictionary<string, string[]>
                 {
                     [nameof(request.AttemptId)] = new[] { "Attempt was not found" }
                 });
             }
-            if (QuizAttempt.StudentId !=request.StudentId)
+            if (attempt.StudentId !=request.StudentId)
             {
                 return RequestResponse<AttemptResultDto>.Fail(403, new Dictionary<string, string[]>
                 {
                     [nameof(request.AttemptId)] = new[] { "This attempt does not belong to this Student" }
                 });
             }
-            if(QuizAttempt.Status==AttemptStatus.InProgress)
+            if(attempt.Status==AttemptStatus.InProgress)
             {
                 return RequestResponse<AttemptResultDto>.Fail(409, new Dictionary<string, string[]>
                 {
@@ -42,7 +60,7 @@ namespace exam_system.Features.Attempts.GetAttemptResults.Handlers
                 });
             }
 
-            if (QuizAttempt.Score is null || QuizAttempt.Passed is null)
+            if (attempt.Score is null || attempt.Passed is null)
             {
                 return RequestResponse<AttemptResultDto>.Fail(
                     500,
@@ -56,7 +74,7 @@ namespace exam_system.Features.Attempts.GetAttemptResults.Handlers
 
 
 
-            if (QuizAttempt.QuizEndDateSnapshot is null || QuizAttempt.QuizDurationMinutesSnapshot is null)
+            if (attempt.QuizEndDateSnapshot is null || attempt.QuizDurationMinutesSnapshot is null)
             {
                 return RequestResponse<AttemptResultDto>.Fail(
                     500,
@@ -67,32 +85,19 @@ namespace exam_system.Features.Attempts.GetAttemptResults.Handlers
                     });
             }
 
-            var reviewReleasedAt = QuizAttempt.QuizEndDateSnapshot.Value
-                .AddMinutes(QuizAttempt.QuizDurationMinutesSnapshot.Value);
+            var reviewReleasedAt = QuizAttempt.CalculateReviewReleaseAt(
+                attempt.QuizEndDateSnapshot, attempt.QuizDurationMinutesSnapshot);
+            var isReviewAvailable = QuizAttempt.CanReleaseReview(
+                attempt.Status, reviewReleasedAt, DateTime.UtcNow, attempt.HasUnfinalizedAttempts);
 
-            var now = DateTime.UtcNow;
-            var releaseTimeReached = now >= reviewReleasedAt;
-
-
-            var hasUnfinalizedAttempts = await quizAttemptRepo.GetAll().AnyAsync(qa => qa.QuizId == QuizAttempt.QuizId
-            && !qa.IsDeleted && qa.Status == AttemptStatus.InProgress,cancellationToken);
-
-            var isReviewAvailable = releaseTimeReached && !hasUnfinalizedAttempts;
-
-            var BestScore = await quizAttemptRepo.GetAll()
-                .Where(qa => qa.StudentId == request.StudentId
-                && qa.QuizId == QuizAttempt.QuizId
-                && !qa.IsDeleted && qa.Status != AttemptStatus.InProgress
-                && qa.Score.HasValue).MaxAsync(qa => qa.Score, cancellationToken);
-
-            var Summary = new AttemptResultDto
+            var summary = new AttemptResultDto
             {
-                AttemptId = QuizAttempt.Id,
-                Status = QuizAttempt.Status.ToString(),
-                Score = QuizAttempt.Score.Value,
-                Passed = QuizAttempt.Passed.Value,
-                SubmittedAt = QuizAttempt.SubmittedAt,
-                BestScore = BestScore,
+                AttemptId = attempt.Id,
+                Status = attempt.Status.ToString(),
+                Score = attempt.Score.Value,
+                Passed = attempt.Passed.Value,
+                SubmittedAt = attempt.SubmittedAt,
+                BestScore = attempt.BestScore,
                 IsReviewAvailable = isReviewAvailable,
                 ReviewReleaseAt = reviewReleasedAt,
                 Questions = null
@@ -100,7 +105,7 @@ namespace exam_system.Features.Attempts.GetAttemptResults.Handlers
 
             if(!isReviewAvailable)
             {
-                return RequestResponse<AttemptResultDto>.Ok(Summary);
+                return RequestResponse<AttemptResultDto>.Ok(summary);
             };
 
             var questions = await quizAttemptRepo.GetAll()
@@ -134,20 +139,8 @@ namespace exam_system.Features.Attempts.GetAttemptResults.Handlers
                     .Select(o => (Guid?)o.OptionId).FirstOrDefault()
                 })).ToListAsync(cancellationToken);
 
-            var detailedResult = new AttemptResultDto
-            {
-                AttemptId = QuizAttempt.Id,
-                Status = QuizAttempt.Status.ToString(),
-                Score = QuizAttempt.Score.Value,
-                Passed = QuizAttempt.Passed.Value,
-                SubmittedAt = QuizAttempt.SubmittedAt,
-                BestScore = BestScore,
-                IsReviewAvailable = isReviewAvailable,
-                ReviewReleaseAt = reviewReleasedAt,
-                Questions = questions
-            };
-
-            return RequestResponse<AttemptResultDto>.Ok(detailedResult);
+            summary.Questions = questions;
+            return RequestResponse<AttemptResultDto>.Ok(summary);
         }
     }
 }
