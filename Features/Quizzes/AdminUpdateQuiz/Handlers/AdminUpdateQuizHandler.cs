@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 namespace exam_system.Features.Quizzes.AdminUpdateQuiz.Handlers;
 
 public class AdminUpdateQuizHandler(
-    IUnitOfWork unitOfWork,
     IGenericRepository<Quiz> quizRepo) : IRequestHandler<AdminUpdateQuizCommand, RequestResponse<Guid>>
 {
     public async Task<RequestResponse<Guid>> Handle(
@@ -84,8 +83,6 @@ public class AdminUpdateQuizHandler(
         quiz.Instructions = request.Instructions?.Trim();
         quiz.UpdatedAt = DateTime.UtcNow;
 
-        quizRepo.Update(quiz);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return RequestResponse<Guid>.Ok(quiz.Id, StatusCodes.Status200OK);
     }
