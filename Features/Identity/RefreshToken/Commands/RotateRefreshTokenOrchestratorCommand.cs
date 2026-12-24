@@ -6,7 +6,7 @@ using MediatR;
 
 namespace exam_system.Features.Identity.RefreshToken.Commands;
 
-public sealed record RotateRefreshTokenCommand(Guid TokenId, Guid UserId)
+public sealed record RotateRefreshTokenOrchestratorCommand(Guid TokenId, Guid UserId)
     : IRequest<RequestResponse<RotatedTokensResult>>, ITransactionalRequest
 {
     public IsolationLevel? TransactionIsolationLevel => null;
