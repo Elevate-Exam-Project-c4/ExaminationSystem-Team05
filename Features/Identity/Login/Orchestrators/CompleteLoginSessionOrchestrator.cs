@@ -12,10 +12,10 @@ namespace exam_system.Features.Identity.Login.Orchestrators
         IMediator mediator,
         IRefreshTokenService refreshTokenService,
         IJwtService jwtService)
-        : IRequestHandler<CompleteLoginSessionCommand, RequestResponse<CompleteLoginSessionResult>>
+        : IRequestHandler<CompleteLoginSessionOrchestratorCommand, RequestResponse<CompleteLoginSessionResult>>
     {
         public async Task<RequestResponse<CompleteLoginSessionResult>> Handle(
-            CompleteLoginSessionCommand request, CancellationToken cancellationToken)
+            CompleteLoginSessionOrchestratorCommand request, CancellationToken cancellationToken)
         {
             // 1. update the user (reset failed count, record activity)
             var createdResult = await mediator.Send(
