@@ -14,12 +14,15 @@ namespace exam_system.Features.Identity.ForgotPassword.Orchestrators
         public async Task<RequestResponse> Handle(ResetPasswordOrchestrator request, CancellationToken ct)
         {
             // 1) user exists + confirmed?
-            var user = await mediator.Send(new GetResetEligibleUserQuery(request.Email), ct);
-            if (user is null)
+            var eligible = await mediator.Send(new GetResetEligibleUserQuery(request.Email), ct);
+            if (!eligible.Success)
+                return RequestResponse.Fail(eligible.StatusCode, eligible.Errors);
+
+            if (eligible.Data is not { } user)
                 return RequestResponse.Fail(StatusCodes.Status400BadRequest,
                     new Dictionary<string, string[]>
                     {
-                    { "ResetToken", [ "Invalid or expired reset token" ] }
+            { "ResetToken", ["Invalid or expired reset token"] }
                     });
 
             return await unitOfWork.ExecuteInTransactionAsync(async () =>
