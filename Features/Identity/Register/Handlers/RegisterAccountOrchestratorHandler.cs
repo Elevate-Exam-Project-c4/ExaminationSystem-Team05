@@ -4,11 +4,11 @@ using MediatR;
 
 namespace exam_system.Features.Identity.Register.Handlers;
 
-public class RegisterAccountCommandHandler(IMediator mediator)
-    : IRequestHandler<RegisterAccountCommand, RequestResponse<Guid>>
+public class RegisterAccountOrchestratorHandler(IMediator mediator)
+    : IRequestHandler<RegisterAccountOrchestrator, RequestResponse<Guid>>
 {
     public async Task<RequestResponse<Guid>> Handle(
-        RegisterAccountCommand request, CancellationToken ct)
+        RegisterAccountOrchestrator request, CancellationToken ct)
     {
         var created = await mediator.Send(
             new CreateStudentCommand(request.FullName, request.Email, request.Password), ct);
