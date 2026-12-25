@@ -5,11 +5,15 @@ using exam_system.Features.Shared;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace exam_system.Features.Identity.ForgotPassword.Controllers;
 
+
+[EnableRateLimiting("auth")]
 [ApiController]
 [Route("api/auth")]
+
 public class ForgotPasswordController(IMediator mediator) : ControllerBase
 {
     [HttpPost("forgot-password")]

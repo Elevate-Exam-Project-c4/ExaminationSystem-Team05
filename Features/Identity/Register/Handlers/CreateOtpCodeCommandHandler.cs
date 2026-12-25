@@ -15,20 +15,15 @@ public class CreateOtpCodeCommandHandler(
     public async Task<RequestResponse> Handle(CreateOtpCodeCommand request, CancellationToken ct)
     {
         // Invalidate any older unused code for this email (only the latest is valid)
-        var oldCodes = await otpRepository.GetAll()
+        var now = DateTime.UtcNow;
+
+        await otpRepository.GetAll()
             .Where(o => o.Email == request.NormalizedEmail && !o.IsUsed && !o.IsDeleted)
-            .ToListAsync(ct);
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.IsUsed, true)
+                .SetProperty(o => o.UpdatedAt, now), ct);
 
-        foreach (var old in oldCodes)
-        {
-            old.IsUsed = true;
-            old.UpdatedAt = DateTime.UtcNow;
-            otpRepository.Update(old);
-        }
 
-  
-        if (oldCodes.Count > 0)
-            await unitOfWork.SaveChangesAsync(ct);
 
         // Add the new code (hash only)
         await otpRepository.AddAsync(new OtpCode

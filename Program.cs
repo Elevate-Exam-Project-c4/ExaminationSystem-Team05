@@ -46,7 +46,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-
+app.UseForwardedHeaders();
 app.UseRateLimiter();
 
 app.UseAuthentication();
