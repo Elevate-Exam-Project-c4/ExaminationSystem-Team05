@@ -49,7 +49,7 @@ public class ForgotPasswordController(IMediator mediator) : ControllerBase
         CancellationToken ct)
     {
         var result = await mediator.Send(
-            new VerifyResetCodeCommand(request.Email, request.Code), ct);
+            new VerifyResetCodeOrchestrator(request.Email, request.Code), ct);
 
         return StatusCode(result.StatusCode, result.Success
             ? EndpointResponse<VerifyOtpDto>.Ok(
@@ -64,7 +64,7 @@ public class ForgotPasswordController(IMediator mediator) : ControllerBase
         [FromBody] ResetPasswordVm request,
         CancellationToken ct)
     {
-        var result = await mediator.Send(new ResetPasswordCommand(
+        var result = await mediator.Send(new ResetPasswordOrchestrator(
             request.Email,
             request.ResetToken,
             request.NewPassword,

@@ -5,9 +5,9 @@ using exam_system.Features.Shared;
 using MediatR;
 
 public class VerifyResetCodeOrchestratorHandler(IMediator mediator)
-    : IRequestHandler<VerifyResetCodeCommand, RequestResponse<VerifyOtpDto>>
+    : IRequestHandler<VerifyResetCodeOrchestrator, RequestResponse<VerifyOtpDto>>
 {
-    public async Task<RequestResponse<VerifyOtpDto>> Handle(VerifyResetCodeCommand request, CancellationToken ct)
+    public async Task<RequestResponse<VerifyOtpDto>> Handle(VerifyResetCodeOrchestrator request, CancellationToken ct)
     {
         var invalidCode = RequestResponse<VerifyOtpDto>.Fail(
             StatusCodes.Status400BadRequest,

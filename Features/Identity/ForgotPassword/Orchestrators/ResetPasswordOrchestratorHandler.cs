@@ -9,9 +9,9 @@ namespace exam_system.Features.Identity.ForgotPassword.Orchestrators
     public class ResetPasswordOrchestratorHandler(
         IMediator mediator,
         IUnitOfWork unitOfWork)
-        : IRequestHandler<ResetPasswordCommand, RequestResponse>
+        : IRequestHandler<ResetPasswordOrchestrator, RequestResponse>
     {
-        public async Task<RequestResponse> Handle(ResetPasswordCommand request, CancellationToken ct)
+        public async Task<RequestResponse> Handle(ResetPasswordOrchestrator request, CancellationToken ct)
         {
             // 1) user exists + confirmed?
             var user = await mediator.Send(new GetResetEligibleUserQuery(request.Email), ct);
@@ -29,12 +29,17 @@ namespace exam_system.Features.Identity.ForgotPassword.Orchestrators
                     new ResetPasswordWithTokenCommand(user.UserId, request.resetToken, request.NewPassword), ct);
 
                 if (!reset.Success)
-                    return reset;             
+                    return reset;
 
                 // revoke all refresh tokens (all devices)
-                await mediator.Send(new RevokeAllRefreshTokensCommand(user.UserId), ct);
+                var revoked = await mediator.Send(new RevokeAllRefreshTokensCommand(user.UserId), ct);
+
+                if (!revoked.Success)
+                    return RequestResponse.Fail(revoked.StatusCode, revoked.Errors);
+
 
                 return RequestResponse.Ok();   // helper will commit
+
             }, ct);
         }
     }
