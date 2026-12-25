@@ -52,9 +52,10 @@ public class ForgotPasswordController(IMediator mediator) : ControllerBase
             new VerifyResetCodeOrchestrator(request.Email, request.Code), ct);
 
         return StatusCode(result.StatusCode, result.Success
-            ? EndpointResponse<VerifyOtpDto>.Ok(
-                result.Data!, result.StatusCode, "Code verified.")
-            : EndpointResponse<VerifyOtpDto>.Fail(
+            ? EndpointResponse<VerifyResetCodeResponseVm>.Ok(
+                new VerifyResetCodeResponseVm(result.Data!.ResetToken),
+                result.StatusCode, "Code verified.")
+            : EndpointResponse<VerifyResetCodeResponseVm>.Fail(
                 result.StatusCode, "Verification failed.", result.Errors));
     }
 
