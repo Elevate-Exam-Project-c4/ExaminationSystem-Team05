@@ -13,10 +13,12 @@ using exam_system.Persistence.DataAccess.Implementation;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using System.Net;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -31,33 +33,26 @@ public static class DependencyInjection
             options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
 
         services.AddIdentityCore<ApplicationUser>(options =>
-            {
-                options.Password.RequiredLength = PasswordRules.MinLength;
-                options.Password.RequireDigit = false;
-                options.Password.RequireLowercase = false;
-                options.Password.RequireUppercase = false;
-                options.Password.RequireNonAlphanumeric = false;
-                {
-                    options.Password.RequiredLength = 12;
-                    options.Password.RequireDigit = false;
-                    options.Password.RequireLowercase = false;
-                    options.Password.RequireUppercase = false;
-                    options.Password.RequireNonAlphanumeric = false;
+        {
+            options.Password.RequiredLength = PasswordRules.MinLength;
+            options.Password.RequireDigit = false;
+            options.Password.RequireLowercase = false;
+            options.Password.RequireUppercase = false;
+            options.Password.RequireNonAlphanumeric = false;
 
-                    options.User.RequireUniqueEmail = true;
+            options.User.RequireUniqueEmail = true;
 
-                    // lockout: 5 consecutive failures -> locked for 15 minutes
-                    options.Lockout.AllowedForNewUsers = true;
-                    options.Lockout.MaxFailedAccessAttempts = 5;
-                    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-                }
-            }).AddRoles<IdentityRole<Guid>>()
+            // lockout: 5 consecutive failures -> locked for 15 minutes
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        })
+            .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders();
 
         services.Configure<DataProtectionTokenProviderOptions>(options =>
-                       options.TokenLifespan = TimeSpan.FromMinutes(15));
-
+            options.TokenLifespan = TimeSpan.FromMinutes(15));
 
         // register otp service
         services.Configure<OtpSettings>(configuration.GetSection(OtpSettings.SectionName));
@@ -69,7 +64,6 @@ public static class DependencyInjection
 
         // register uow
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-
 
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddHttpContextAccessor();
@@ -94,7 +88,7 @@ public static class DependencyInjection
                 {
                     OnChallenge = async ctx =>
                     {
-                        ctx.HandleResponse(); 
+                        ctx.HandleResponse();
                         await WriteErrorAsync(
                             ctx.HttpContext,
                             StatusCodes.Status401Unauthorized,
@@ -111,9 +105,6 @@ public static class DependencyInjection
                     }
                 };
             });
-
-        // Admin&Studen => only actions
-
 
         // Configure bearer validation from the VALIDATED options instead of reading raw config here.
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -139,8 +130,18 @@ public static class DependencyInjection
                      new AuthorizationPolicyBuilder()
                     .RequireAuthenticatedUser()
                     .Build()
-        ).AddPolicy("OnlyAdmin" , r => r.RequireRole(AppRoles.Admin))
+        ).AddPolicy("OnlyAdmin", r => r.RequireRole(AppRoles.Admin))
          .AddPolicy("OnlyStudent", r => r.RequireRole(AppRoles.Student));
+
+        // Real client IP behind a reverse proxy. Set ForwardedHeaders:KnownProxy at deployment.
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+
+            var proxy = configuration["ForwardedHeaders:KnownProxy"];
+            if (!string.IsNullOrWhiteSpace(proxy))
+                options.KnownProxies.Add(IPAddress.Parse(proxy));
+        });
 
         // Register / Login / Verify OTP: 10 requests per minute per IP, then 429
         services.AddRateLimiter(options =>
@@ -156,9 +157,7 @@ public static class DependencyInjection
                         QueueLimit = 0
                     }));
         });
-        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-      
         return services;
     }
 

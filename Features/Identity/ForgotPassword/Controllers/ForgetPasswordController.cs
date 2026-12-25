@@ -5,11 +5,15 @@ using exam_system.Features.Shared;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace exam_system.Features.Identity.ForgotPassword.Controllers;
 
+
+[EnableRateLimiting("auth")]
 [ApiController]
 [Route("api/auth")]
+
 public class ForgotPasswordController(IMediator mediator) : ControllerBase
 {
     [HttpPost("forgot-password")]
@@ -49,12 +53,13 @@ public class ForgotPasswordController(IMediator mediator) : ControllerBase
         CancellationToken ct)
     {
         var result = await mediator.Send(
-            new VerifyResetCodeCommand(request.Email, request.Code), ct);
+            new VerifyResetCodeOrchestrator(request.Email, request.Code), ct);
 
         return StatusCode(result.StatusCode, result.Success
-            ? EndpointResponse<VerifyOtpDto>.Ok(
-                result.Data!, result.StatusCode, "Code verified.")
-            : EndpointResponse<VerifyOtpDto>.Fail(
+            ? EndpointResponse<VerifyResetCodeResponseVm>.Ok(
+                new VerifyResetCodeResponseVm(result.Data!.ResetToken),
+                result.StatusCode, "Code verified.")
+            : EndpointResponse<VerifyResetCodeResponseVm>.Fail(
                 result.StatusCode, "Verification failed.", result.Errors));
     }
 
@@ -64,7 +69,7 @@ public class ForgotPasswordController(IMediator mediator) : ControllerBase
         [FromBody] ResetPasswordVm request,
         CancellationToken ct)
     {
-        var result = await mediator.Send(new ResetPasswordCommand(
+        var result = await mediator.Send(new ResetPasswordOrchestrator(
             request.Email,
             request.ResetToken,
             request.NewPassword,

@@ -4,7 +4,7 @@ using FluentValidation;
 
 namespace exam_system.Features.Identity.ForgotPassword.Validators
 {
-    public class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordCommand>
+    public class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordOrchestrator>
     {
 
         public ResetPasswordCommandValidator()
