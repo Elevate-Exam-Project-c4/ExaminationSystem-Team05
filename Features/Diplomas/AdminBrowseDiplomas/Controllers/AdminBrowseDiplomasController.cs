@@ -11,6 +11,7 @@ namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Controllers
 {
     public class AdminBrowseDiplomasController(IMediator mediator) : AdminBaseController
     {
+
         [HttpGet]
         public async Task<ActionResult<EndpointResponse<PaginatedResult<AdminBrowseDiplomasViewModel>>>> GetAllDiplomas(
             [FromQuery] PaginationDTO pagination, CancellationToken cancellationToken)

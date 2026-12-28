@@ -10,8 +10,8 @@ public class TransactionBehavior<TRequest, TResponse>(IUnitOfWork unitOfWork)
     where TRequest : IRequest<TResponse>, ITransactionalRequest
     where TResponse : RequestResponse, new()
 {
-    public async Task<TResponse> Handle(
-        TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken ct)
+    public async Task<TResponse> Handle
+        (TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken ct)
     {
         try
         {

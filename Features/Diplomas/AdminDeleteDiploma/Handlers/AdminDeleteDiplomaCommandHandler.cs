@@ -18,8 +18,7 @@ namespace exam_system.Features.Diplomas.AdminDeleteDiploma.Handlers
             var diplomaEnrollment = await diplomaRepo.GetAll()
                 .Where(w=>w.Id==DiplomaId)
                 .SelectMany(d => d.Enrollments)
-                .AnyAsync(e => !e.IsDeleted, cancellationToken);
-
+                .AnyAsync(e => !e.IsDeleted, cancellationToken);    
             if (diplomaEnrollment)
                 return RequestResponse.Fail(StatusCodes.Status409Conflict);
 

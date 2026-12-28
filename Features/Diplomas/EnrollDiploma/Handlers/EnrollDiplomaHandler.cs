@@ -30,25 +30,26 @@ public class EnrollDiplomaHandler(IGenericRepository<Diploma> diplomaRepo, IUnit
 
         if (state is null)
             return RequestResponse.Fail(StatusCodes.Status404NotFound);
+
         if (state.AlreadyEnrolled)
             return RequestResponse.Fail(StatusCodes.Status409Conflict);
 
-        var now = DateTime.UtcNow;
-        state.Diploma.Enrollments.Add(new Enrollment
+        state.Diploma.Enrollments.Add(
+            new Enrollment
         {
             StudentId = request.StudentId,
             DiplomaId = request.DiplomaId,
-            EnrolledAt = now,
-            CreatedAt = now,
-            UpdatedAt = now
-        });
+            EnrolledAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+            });
 
         try
         {
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (
-            ex.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException ex) 
+        when (ex.InnerException is SqlException { Number: 2601 or 2627 })
         {
             unitOfWork.ClearChangeTracker();
             return RequestResponse.Fail(StatusCodes.Status409Conflict);
