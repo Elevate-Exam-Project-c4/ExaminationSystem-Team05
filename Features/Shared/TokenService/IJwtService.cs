@@ -4,6 +4,6 @@ namespace exam_system.Features.Shared.TokenService
 {
     public interface IJwtService
     {
-        AccessTokenResult GenerateAccessToken(ApplicationUser user, string role);
+        AccessTokenResult GenerateAccessToken(Guid userId, string email, string fullName, string role);
     }
 }

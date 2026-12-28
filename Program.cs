@@ -4,6 +4,7 @@ using exam_system.Persistence.Context;
 using exam_system.Common.Middleware;
 using exam_system.Persistence.DataAccess.Abstraction;
 using exam_system.Persistence.DataAccess.Implementation;
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Extensions;
 using FluentValidation;
 using MediatR;
 using System.Reflection;
@@ -24,6 +25,7 @@ builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddAuthorization();
+builder.Services.AddAutomaticSubmission(builder.Configuration);
 builder.Services.AddAuth(builder.Configuration);
 
 var app = builder.Build();
@@ -54,7 +56,7 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
-
+app.UseAutomaticSubmissionRecovery();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.MapControllers();
 

@@ -2,19 +2,22 @@
 using exam_system.Features.Identity.Login.DTOS;
 using exam_system.Features.Identity.Login.Queries;
 using exam_system.Features.Shared;
+using exam_system.Features.Shared.TokenService;
 using MediatR;
+using Microsoft.Extensions.Options;
 
 namespace exam_system.Features.Identity.Login.Orchestrators;
 
 public class LoginOrchestratorHandler(
     IMediator mediator,
+    IOptions<JwtSettings> jwtSettings,
     ILogger<LoginOrchestratorHandler> logger)
-    : IRequestHandler<LoginCommand, RequestResponse<LoginResult>>
+    : IRequestHandler<LoginOrchestrator, RequestResponse<LoginResult>>
 {
     private const string InvalidCredentials = "Invalid email or password";
     private const int MaxSessionAttempts = 3;
 
-    public async Task<RequestResponse<LoginResult>> Handle(LoginCommand request, CancellationToken ct)
+    public async Task<RequestResponse<LoginResult>> Handle(LoginOrchestrator request, CancellationToken ct)
     {
         var email = request.Email.Trim();
 
@@ -34,7 +37,6 @@ public class LoginOrchestratorHandler(
                     ReportUnrecordedFailedLogin(userId, recorded.StatusCode);
             }
 
-           
             return Fail(401, InvalidCredentials);
         }
 
@@ -47,16 +49,37 @@ public class LoginOrchestratorHandler(
             return Fail(500, "Could not process login, please try again later");
         }
 
+        // complete the successful login in ONE transaction
+        // (session update + refresh token + access token), retry on concurrency conflicts only
+        CompleteLoginSessionResult? completed = null;
+        var lastStatus = 409;
+
         for (var attempt = 1; attempt <= MaxSessionAttempts; attempt++)
         {
-            var session = await mediator.Send(
-                new CreateLoginSessionCommand(verifiedUserId, verifiedStamp), ct);
+            var result = await mediator.Send(
+                new CompleteLoginSessionCommand(verifiedUserId, verifiedStamp), ct);
 
-             if (session.Success || session.StatusCode != 409)
-                return session;
+            if (result.Success && result.Data is { } data)
+            {
+                completed = data;
+                break;
+            }
+
+            lastStatus = result.StatusCode;
+            if (result.StatusCode != 409)
+                return RequestResponse<LoginResult>.Fail(result.StatusCode, result.Errors);
         }
 
-        return Fail(409, "Could not complete login, please try again");
+        if (completed is null)
+            return Fail(lastStatus, "Could not complete login, please try again");
+
+        var session = completed.User;
+        var user = new UserInfoDto(session.UserId, session.Email, session.FullName, session.Role);
+        var response = new LoginResponse(
+            completed.AccessToken, user, jwtSettings.Value.AccessTokenMinutes * 60);
+
+        return RequestResponse<LoginResult>.Ok(
+            new LoginResult(response, completed.RawRefreshToken, completed.RefreshTokenExpiresAt));
     }
 
     private void ReportUnrecordedFailedLogin(Guid userId, int statusCode)
@@ -64,16 +87,18 @@ public class LoginOrchestratorHandler(
         switch (statusCode)
         {
             case 404:
-                // Account disappeared between the check and the increment, nothing to count
-                logger.LogInformation("Failed login not recorded: account {UserId} no longer exists", userId);
+                logger.LogInformation(
+                    "Failed login not recorded: account {UserId} no longer exists", userId);
                 break;
+
             case 409:
                 logger.LogWarning(
-                    "Failed login NOT recorded for {UserId}: concurrency retries exhausted. Lockout may under-count under heavy contention",
-                    userId);
+                    "Failed login counter update conflicted for {UserId}", userId);
                 break;
+
             default:
-                logger.LogError("Failed login NOT recorded for {UserId}: persistence error (status {StatusCode})",
+                logger.LogError(
+                    "Failed login counter update failed for {UserId} (status {StatusCode})",
                     userId, statusCode);
                 break;
         }

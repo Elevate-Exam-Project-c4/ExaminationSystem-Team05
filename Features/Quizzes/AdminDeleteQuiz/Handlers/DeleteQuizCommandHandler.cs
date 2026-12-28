@@ -14,47 +14,47 @@ namespace exam_system.Features.Quizzes.AdminDeleteQuiz.Handlers
 
         public async Task<RequestResponse<bool>> Handle(DeleteQuizCommand request, CancellationToken cancellationToken)
         {
-            var Quiz = await quizRepo.GetByIdAsync(request.id, cancellationToken);
+            var quiz = await quizRepo.GetByIdAsync(request.Id, cancellationToken);
 
-            if (Quiz is null || Quiz.IsDeleted)
+            if (quiz is null || quiz.IsDeleted)
             {
                 return RequestResponse<bool>.Fail(404, new Dictionary<string, string[]>
                 {
-                    [nameof(request.id)] = new[] { "Quiz not found or has been deleted" }
+                    [nameof(request.Id)] = new[] { "Quiz not found or has been deleted" }
                 });
             }
             
-            if(Quiz.Status == QuizStatus.Published)
+            if(quiz.Status == QuizStatus.Published)
             {
                 return RequestResponse<bool>.Fail(409, new Dictionary<string, string[]>
                 {
-                    [nameof(request.id)] = new[] { "This quiz is published and cannot be deleted." }
+                    [nameof(request.Id)] = new[] { "This quiz is published and cannot be deleted." }
                 });
             }
 
-            var hasInProgressAttempt = await quizRepo.GetAll().AnyAsync(quiz => quiz.Id == request.id && quiz.Attempts
+            var hasInProgressAttempt = await quizRepo.GetAll().AnyAsync(q => q.Id == request.Id && q.Attempts
             .Any(attempt =>!attempt.IsDeleted && attempt.Status == AttemptStatus.InProgress),cancellationToken);
 
             if (hasInProgressAttempt)
             {
                 return RequestResponse<bool>.Fail(409, new Dictionary<string, string[]>
                 {
-                    [nameof(request.id)] = ["This quiz has an in-progress attempt and cannot be deleted."]
+                    [nameof(request.Id)] = ["This quiz has an in-progress attempt and cannot be deleted."]
                 });
             }
 
-            var QuizQuestions = await quizRepo.GetAll().AsTracking().Where(q => q.Id == request.id)
+            var quizQuestions = await quizRepo.GetAll().AsTracking().Where(q => q.Id == request.Id)
                 .SelectMany(q => q.QuizQuestions)
-                .Where(Question=> !Question.IsDeleted)
+                .Where(link => !link.IsDeleted)
                 .ToListAsync(cancellationToken);
 
             var now = DateTime.UtcNow;
 
-            Quiz.IsDeleted = true;
-            Quiz.DeletedAt = now;
-            Quiz.UpdatedAt = now;
+            quiz.IsDeleted = true;
+            quiz.DeletedAt = now;
+            quiz.UpdatedAt = now;
 
-            foreach (var question in QuizQuestions)
+            foreach (var question in quizQuestions)
             {
                 question.IsDeleted = true;
                 question.DeletedAt = now;

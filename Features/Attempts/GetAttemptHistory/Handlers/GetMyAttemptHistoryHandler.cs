@@ -3,6 +3,7 @@ using exam_system.Domain.Entities.Attempts;
 using exam_system.Features.Attempts.GetAttemptHistory.DTOs;
 using exam_system.Features.Attempts.GetAttemptHistory.Queries;
 using exam_system.Features.Shared;
+using exam_system.Features.Shared.Extensions;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,9 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
             var studentAttempts = allAttempts
                 .Where(a => a.StudentId == request.StudentId);
 
+            var scoredAttempts = studentAttempts.WithFinalizedScore();
+            var openAttempts = allAttempts.InProgress();
+
             // Total count before pagination.
             var totalCount = await studentAttempts.CountAsync(cancellationToken);
 
@@ -52,16 +56,11 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
                     a.Passed,
                     a.QuizEndDateSnapshot,
                     a.QuizDurationMinutesSnapshot,
-                    BestScore = studentAttempts
-                        .Where(b =>
-                            b.QuizId == a.QuizId &&
-                            b.Status != AttemptStatus.InProgress &&
-                            b.Score.HasValue)
+                    BestScore = scoredAttempts
+                        .Where(b => b.QuizId == a.QuizId)
                         .Max(b => b.Score),
-                    HasUnfinalizedAttempts = allAttempts
-                        .Any(b =>
-                            b.QuizId == a.QuizId &&
-                            b.Status == AttemptStatus.InProgress)
+                    HasUnfinalizedAttempts = openAttempts
+                        .Any(b => b.QuizId == a.QuizId)
                 })
                 .ToListAsync(cancellationToken);
 
@@ -73,16 +72,10 @@ namespace exam_system.Features.Attempts.GetAttemptHistory.Handlers
                 var isActive = a.Status == AttemptStatus.InProgress;
                 var canResume = isActive && nowUtc < a.Deadline;
 
-                DateTime? reviewReleaseAt =
-                    a.QuizEndDateSnapshot.HasValue && a.QuizDurationMinutesSnapshot.HasValue
-                        ? a.QuizEndDateSnapshot.Value.AddMinutes(a.QuizDurationMinutesSnapshot.Value)
-                        : null;
-
-                var canReview =
-                    !isActive &&
-                    reviewReleaseAt.HasValue &&
-                    nowUtc >= reviewReleaseAt.Value &&
-                    !a.HasUnfinalizedAttempts;
+                var reviewReleaseAt = QuizAttempt.CalculateReviewReleaseAt(
+                    a.QuizEndDateSnapshot, a.QuizDurationMinutesSnapshot);
+                var canReview = QuizAttempt.CanReleaseReview(
+                    a.Status, reviewReleaseAt, nowUtc, a.HasUnfinalizedAttempts);
 
                 return new AttemptHistoryDTO
                 {

@@ -11,15 +11,15 @@ public class JwtService(IOptions<JwtSettings> settings) : IJwtService
 {
     private readonly JwtSettings _settings = settings.Value;
 
-    public AccessTokenResult GenerateAccessToken(ApplicationUser user, string role)
+    public AccessTokenResult GenerateAccessToken(Guid userId, string email, string fullName, string role)
     {
         var claims = new List<Claim>
-    {
-        new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-        new(JwtRegisteredClaimNames.Email, user.Email!),
-        new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-        new(ClaimTypes.Role, role)
-    };
+{
+    new(JwtRegisteredClaimNames.Sub, userId.ToString()),
+    new(JwtRegisteredClaimNames.Email, email),
+    new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+    new(ClaimTypes.Role, role)
+};
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Key));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
