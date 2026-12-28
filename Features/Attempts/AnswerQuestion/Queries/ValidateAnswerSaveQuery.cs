@@ -8,6 +8,9 @@ namespace exam_system.Features.Attempts.AnswerQuestion.Queries
         Guid StudentId,
         Guid QuestionId,
         Guid? SelectedOptionId,
-        int ExpectedNavigationVersion) : IRequest<RequestResponse>;
+        int ExpectedNavigationVersion) : IRequest<RequestResponse<DateTime>>
+    {
+        internal const string ExpiredAttemptErrorKey = "AttemptExpired";
+    }
 }
 
