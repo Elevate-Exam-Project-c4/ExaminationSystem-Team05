@@ -6,6 +6,5 @@ namespace exam_system.Features.Shared.RefreshTokenService
     {
         RefreshTokenResult Generate();
         string Hash(string rawToken);
-        Task<RefreshTokenResult> CreateAsync(Guid userId, CancellationToken ct = default);
     }
 }

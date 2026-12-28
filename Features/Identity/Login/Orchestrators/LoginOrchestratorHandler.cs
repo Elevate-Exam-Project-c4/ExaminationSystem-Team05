@@ -57,7 +57,7 @@ public class LoginOrchestratorHandler(
         for (var attempt = 1; attempt <= MaxSessionAttempts; attempt++)
         {
             var result = await mediator.Send(
-                new CompleteLoginSessionCommand(verifiedUserId, verifiedStamp), ct);
+                new CompleteLoginSessionOrchestratorCommand(verifiedUserId, verifiedStamp), ct);
 
             if (result.Success && result.Data is { } data)
             {

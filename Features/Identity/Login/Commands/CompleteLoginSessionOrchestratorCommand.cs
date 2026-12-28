@@ -5,6 +5,6 @@ using MediatR;
 
 namespace exam_system.Features.Identity.Login.Commands
 {
-    public record CompleteLoginSessionCommand(Guid UserId, string VerifiedSecurityStamp)
+    public record CompleteLoginSessionOrchestratorCommand(Guid UserId, string VerifiedSecurityStamp)
         : IRequest<RequestResponse<CompleteLoginSessionResult>>, ITransactionalRequest;
 }
