@@ -24,8 +24,7 @@ namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Handlers
 
              
 
-            var total = await diplomaRepo.GetAll().Where(d => !d.IsDeleted)
-                .CountAsync(cancellationToken);
+            var total = await diplomaRepo.GetAll().Where(d => !d.IsDeleted).CountAsync(cancellationToken);
 
             if (total == 0)
                 return RequestResponse<PaginatedResult<AdminBrowseDiplomaDto>>.Ok( PaginatedResult<AdminBrowseDiplomaDto>.Create([], 0, pageIndex, pageSize));
