@@ -3,7 +3,7 @@ using exam_system.Features.Identity.ForgotPassword.Commands;
 
 namespace exam_system.Features.Identity.ForgotPassword.Validators
 {
-    public class VerifyResetCodeCommandValidator : AbstractValidator<VerifyResetCodeCommand>
+    public class VerifyResetCodeCommandValidator : AbstractValidator<VerifyResetCodeOrchestrator>
     {
         public VerifyResetCodeCommandValidator()
         {

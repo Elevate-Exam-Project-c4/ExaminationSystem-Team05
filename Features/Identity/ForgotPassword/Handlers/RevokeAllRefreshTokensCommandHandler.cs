@@ -1,17 +1,18 @@
 ﻿using exam_system.Features.Identity.ForgotPassword.Commands;
+using exam_system.Features.Shared;
 using exam_system.Persistence.DataAccess.Abstraction;
 using MediatR;
-using RefreshTokenEntity = exam_system.Domain.Entities.Identity.RefreshToken;
 using Microsoft.EntityFrameworkCore;
+using RefreshTokenEntity = exam_system.Domain.Entities.Identity.RefreshToken;
 
 namespace exam_system.Features.Identity.ForgotPassword.Handlers
 {
     public class RevokeAllRefreshTokensCommandHandler(
         IGenericRepository<RefreshTokenEntity> refreshTokenRepository,
         IUnitOfWork unitOfWork)
-        : IRequestHandler<RevokeAllRefreshTokensCommand, Unit>
+        : IRequestHandler<RevokeAllRefreshTokensCommand, RequestResponse>
     {
-        public async Task<Unit> Handle(RevokeAllRefreshTokensCommand request, CancellationToken ct)
+        public async Task<RequestResponse> Handle(RevokeAllRefreshTokensCommand request, CancellationToken ct)
         {
             var tokens = await refreshTokenRepository.GetAll()
                 .Where(r => r.UserId == request.UserId && !r.IsRevoked)
@@ -25,7 +26,7 @@ namespace exam_system.Features.Identity.ForgotPassword.Handlers
 
             await unitOfWork.SaveChangesAsync(ct);
 
-            return Unit.Value;
+            return RequestResponse.Ok();
         }
     }
 }

@@ -3,7 +3,7 @@ using MediatR;
 
 namespace exam_system.Features.Identity.ForgotPassword.Commands
 {
-    public sealed record ResetPasswordCommand(
+    public sealed record ResetPasswordOrchestrator(
         string Email,
         string resetToken,
         string NewPassword,

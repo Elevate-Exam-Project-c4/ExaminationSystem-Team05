@@ -19,12 +19,24 @@ namespace exam_system.Features.Identity.ForgotPassword.Orchestrators
                 new ForgotPasswordResponse("If this email is registered, a code has been sent"));
 
             // 1) eligible user?
-            var user = await mediator.Send(new GetResetEligibleUserQuery(request.Email), ct);
-            if (user is null) return neutral;
+            var eligible = await mediator.Send(new GetResetEligibleUserQuery(request.Email), ct);
+            if (!eligible.Success)
+            {
+                logger.LogError("Failed to read reset eligibility (status {StatusCode})", eligible.StatusCode);
+                return neutral;
+            }
+
+            if (eligible.Data is not { } user) return neutral;
 
             // 2) cooldown?
-            var inCooldown = await mediator.Send(new IsInResendCooldownQuery(user.UserId), ct);
-            if (inCooldown) return neutral;
+            var cooldown = await mediator.Send(new IsInResendCooldownQuery(user.UserId), ct);
+            if (!cooldown.Success)
+            {
+                logger.LogError("Failed to check resend cooldown for user {UserId}", user.UserId);
+                return neutral;
+            }
+
+            if (cooldown.Data) return neutral;
 
             // 3) invalidate old + create new (atomic)
             var issued = await mediator.Send(new IssueResetOtpCommand(user.UserId), ct);

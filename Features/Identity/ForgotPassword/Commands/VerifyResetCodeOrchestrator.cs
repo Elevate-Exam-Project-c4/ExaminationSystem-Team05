@@ -4,6 +4,6 @@ using MediatR;
 
 namespace exam_system.Features.Identity.ForgotPassword.Commands
 {
-    public record VerifyResetCodeCommand(string Email, string Code)
+    public record VerifyResetCodeOrchestrator(string Email, string Code)
         : IRequest<RequestResponse<VerifyOtpDto>>;
 }
