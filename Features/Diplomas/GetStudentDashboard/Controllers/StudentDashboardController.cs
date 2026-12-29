@@ -30,6 +30,15 @@ public sealed class StudentDashboardController(IMediator mediator) : ControllerB
                 status, "Cannot load the student dashboard.", result.Errors));
         }
 
+        var diplomas = dashboard.Diplomas.Select(d => new StudentDiplomaProgressViewModel(
+            d.DiplomaId, d.Title, d.TotalQuizzes, d.AttemptedQuizzes, d.PassedQuizzes, d.IsCompleted,
+            d.Quizzes.Select(q => new StudentQuizProgressViewModel(
+                q.QuizId, q.Title, q.BestScore, q.IsAttempted, q.IsPassed)).ToList())).ToList();
+
+        var metrics = new StudentAttemptMetricsViewModel(
+            dashboard.Metrics.FinalizedAttempts, dashboard.Metrics.AverageScore,
+            dashboard.Metrics.PassRate, dashboard.Metrics.TimeSpentSeconds);
+
         var recent = dashboard.RecentAttempts.Select(a => new StudentRecentAttemptViewModel(
             a.AttemptId, a.QuizId, a.QuizTitle, a.Status.ToString(),
             DateTime.SpecifyKind(a.StartedAt, DateTimeKind.Utc),
@@ -37,6 +46,6 @@ public sealed class StudentDashboardController(IMediator mediator) : ControllerB
             a.Score, a.Passed)).ToList();
 
         return Ok(EndpointResponse<StudentDashboardViewModel>.Ok(
-            new(dashboard.Diplomas, dashboard.Metrics, recent)));
+            new(diplomas, metrics, recent)));
     }
 }
