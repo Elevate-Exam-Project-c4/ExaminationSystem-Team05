@@ -9,9 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace exam_system.Features.Attempts.AnswerQuestion.Handlers
 {
     public class ValidateAnswerSaveQueryHandler(IGenericRepository<QuizAttempt> attemptRepo)
-        : IRequestHandler<ValidateAnswerSaveQuery, RequestResponse>
+        : IRequestHandler<ValidateAnswerSaveQuery, RequestResponse<DateTime>>
     {
-        public async Task<RequestResponse> Handle(
+        public async Task<RequestResponse<DateTime>> Handle(
             ValidateAnswerSaveQuery request, CancellationToken cancellationToken)
         {
             var questionId = request.QuestionId;
@@ -37,7 +37,7 @@ namespace exam_system.Features.Attempts.AnswerQuestion.Handlers
 
             if (attempt is null)
             {
-                return RequestResponse.Fail(404, new Dictionary<string, string[]>
+                return RequestResponse<DateTime>.Fail(404, new Dictionary<string, string[]>
                 {
                     [nameof(request.AttemptId)] = [$"Attempt with ID {request.AttemptId} not found."]
                 });
@@ -45,7 +45,7 @@ namespace exam_system.Features.Attempts.AnswerQuestion.Handlers
 
             if (attempt.StudentId != request.StudentId)
             {
-                return RequestResponse.Fail(403, new Dictionary<string, string[]>
+                return RequestResponse<DateTime>.Fail(403, new Dictionary<string, string[]>
                 {
                     [nameof(request.AttemptId)] = ["This attempt does not belong to the current student."]
                 });
@@ -53,7 +53,7 @@ namespace exam_system.Features.Attempts.AnswerQuestion.Handlers
 
             if (attempt.Status != AttemptStatus.InProgress)
             {
-                return RequestResponse.Fail(409, new Dictionary<string, string[]>
+                return RequestResponse<DateTime>.Fail(409, new Dictionary<string, string[]>
                 {
                     [nameof(request.AttemptId)] = ["The attempt is no longer in progress."]
                 });
@@ -61,19 +61,16 @@ namespace exam_system.Features.Attempts.AnswerQuestion.Handlers
 
             if (DateTime.UtcNow >= attempt.Deadline)
             {
-                
-                // TODO: EXAM-21 invoke the timeout finalization path here.
 
-
-                return RequestResponse.Fail(409, new Dictionary<string, string[]>
+                return RequestResponse<DateTime>.Fail(409, new Dictionary<string, string[]>
                 {
-                    [nameof(request.AttemptId)] = ["The attempt deadline has passed."]
+                    [ValidateAnswerSaveQuery.ExpiredAttemptErrorKey] = ["The attempt deadline has passed."]
                 });
             }
 
             if (attempt.CurrentQuestionId != request.QuestionId)
             {
-                return RequestResponse.Fail(409, new Dictionary<string, string[]>
+                return RequestResponse<DateTime>.Fail(409, new Dictionary<string, string[]>
                 {
                     [nameof(request.QuestionId)] = ["The question is not the current question of this attempt."]
                 });
@@ -81,7 +78,7 @@ namespace exam_system.Features.Attempts.AnswerQuestion.Handlers
 
             if (attempt.NavigationVersion != request.ExpectedNavigationVersion)
             {
-                return RequestResponse.Fail(409, new Dictionary<string, string[]>
+                return RequestResponse<DateTime>.Fail(409, new Dictionary<string, string[]>
                 {
                     [nameof(request.ExpectedNavigationVersion)] = ["The navigation position is outdated."]
                 });
@@ -89,13 +86,13 @@ namespace exam_system.Features.Attempts.AnswerQuestion.Handlers
 
             if (request.SelectedOptionId is not null && !attempt.OptionBelongsToQuestion)
             {
-                return RequestResponse.Fail(400, new Dictionary<string, string[]>
+                return RequestResponse<DateTime>.Fail(400, new Dictionary<string, string[]>
                 {
                     [nameof(request.SelectedOptionId)] = ["The selected option does not belong to this question."]
                 });
             }
 
-            return RequestResponse.Ok();
+            return RequestResponse<DateTime>.Ok(attempt.Deadline);
         }
     }
 }

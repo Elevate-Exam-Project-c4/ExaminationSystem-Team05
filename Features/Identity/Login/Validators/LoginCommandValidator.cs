@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace exam_system.Features.Identity.Login.Validators
 {
-    public class LoginCommandValidator : AbstractValidator<LoginCommand>
+    public class LoginCommandValidator : AbstractValidator<LoginOrchestrator>
     {
         public LoginCommandValidator()
         {

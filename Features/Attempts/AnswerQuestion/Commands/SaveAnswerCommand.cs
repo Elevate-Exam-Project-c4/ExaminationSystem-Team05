@@ -7,5 +7,6 @@ namespace exam_system.Features.Attempts.AnswerQuestion.Commands
         Guid AttemptId,
         Guid QuestionId,
         Guid? SelectedOptionId,
-        DateTime? ExpectedAnsweredAt) : IRequest<RequestResponse>;
+        DateTime? ExpectedAnsweredAt,
+        DateTime Deadline) : IRequest<RequestResponse>;
 }

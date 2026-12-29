@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.Options;
 using System.Text;
 
-namespace exam_system.Features.Shared.Token
+namespace exam_system.Features.Shared.TokenService
 {
     public class JwtSettingsValidator : IValidateOptions<JwtSettings>
     {

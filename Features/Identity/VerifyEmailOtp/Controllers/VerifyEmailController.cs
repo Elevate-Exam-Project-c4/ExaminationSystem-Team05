@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
-namespace exam_system.Controllers;
+namespace exam_system.Features.Identity.VerifyEmailOtp.Controllers;
 
 [ApiController]
 [Route("api/auth")]
@@ -14,7 +14,8 @@ namespace exam_system.Controllers;
 public class VerifyEmailOtpController(IMediator mediator) : ControllerBase
 {
     [HttpPost("verify-email-otp")]
-    [EnableRateLimiting("auth")]   
+    [EnableRateLimiting("auth")]
+
     public async Task<IActionResult> VerifyEmailOtp(
         [FromBody] VerifyEmailViewModel request,
         CancellationToken ct)

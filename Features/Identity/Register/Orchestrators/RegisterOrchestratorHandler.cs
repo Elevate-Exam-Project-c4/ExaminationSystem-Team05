@@ -40,7 +40,7 @@ public class RegisterOrchestratorHandler(
 
         //  Transactional part
         var created = await mediator.Send(
-            new RegisterAccountCommand(
+            new RegisterAccountOrchestrator(
                 fullName, email, request.Password, normalizedEmail, codeHash, expiresAt), ct);
         if (!created.Success)
             return RequestResponse<RegisterResponse>.Fail(created.StatusCode, created.Errors);

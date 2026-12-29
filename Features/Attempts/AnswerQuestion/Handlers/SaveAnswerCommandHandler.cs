@@ -1,5 +1,6 @@
 ﻿using exam_system.Domain.Entities.Attempts;
 using exam_system.Features.Attempts.AnswerQuestion.Commands;
+using exam_system.Features.Attempts.AnswerQuestion.Queries;
 using exam_system.Persistence.DataAccess.Abstraction;
 using Microsoft.EntityFrameworkCore;
 using exam_system.Features.Shared;
@@ -13,13 +14,18 @@ namespace exam_system.Features.Attempts.AnswerQuestion.Handlers
         public async Task<RequestResponse> Handle(
             SaveAnswerCommand request, CancellationToken cancellationToken)
         {
-            var now = DateTime.UtcNow;
-
             var existing = await answerRepo.GetAll()
                 .AsTracking()
                 .FirstOrDefaultAsync(
                     a => a.AttemptId == request.AttemptId && a.QuestionId == request.QuestionId,
                     cancellationToken);
+
+            var now = DateTime.UtcNow;
+            if (now >= request.Deadline)
+                return RequestResponse.Fail(409, new Dictionary<string, string[]>
+                {
+                    [ValidateAnswerSaveQuery.ExpiredAttemptErrorKey] = ["The attempt deadline has passed."]
+                });
 
             if (existing is null)
             {

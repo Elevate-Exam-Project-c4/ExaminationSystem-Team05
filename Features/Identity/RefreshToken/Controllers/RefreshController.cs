@@ -23,7 +23,7 @@ public class RefreshTokenController(IMediator mediator) : ControllerBase
             return StatusCode(StatusCodes.Status401Unauthorized,
                 EndpointResponse.Fail(StatusCodes.Status401Unauthorized, "Refresh token is invalid or expired."));
 
-        var result = await mediator.Send(new RefreshTokenCommand(refreshToken), ct);
+        var result = await mediator.Send(new RefreshTokenOrchestratorCommand(refreshToken), ct);
 
         if (!result.Success)
             return StatusCode(result.StatusCode,

@@ -1,7 +1,5 @@
-﻿using exam_system.Common.Behaviors;
-using exam_system.Features.Shared;
+﻿using exam_system.Features.Shared;
 using MediatR;
-using System.Data;
 
 namespace exam_system.Features.Attempts.AnswerQuestion.Orchestrators
 {
@@ -11,8 +9,5 @@ namespace exam_system.Features.Attempts.AnswerQuestion.Orchestrators
          Guid QuestionId,
          Guid? SelectedOptionId,
          int ExpectedNavigationVersion,
-         DateTime? ExpectedAnsweredAt) : IRequest<RequestResponse>, ITransactionalRequest
-    {
-        public IsolationLevel? TransactionIsolationLevel => IsolationLevel.Serializable;
-    }
+         DateTime? ExpectedAnsweredAt) : IRequest<RequestResponse>;
 }

@@ -3,9 +3,12 @@ using exam_system.Domain.Entities.Identity;
 using exam_system.Persistence.Context;
 using exam_system.Common.Middleware;
 using exam_system.Persistence.DataAccess.Abstraction;
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Extensions;
 using FluentValidation;
 using MediatR;
 using System.Reflection;
+
+
 using Microsoft.AspNetCore.Identity;
 
 
@@ -19,6 +22,7 @@ builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddAuth(builder.Configuration);
+builder.Services.AddAutomaticSubmission(builder.Configuration);
 
 var app = builder.Build();
 
@@ -48,6 +52,7 @@ app.UseHttpsRedirection();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseAutomaticSubmissionRecovery();
 app.MapControllers();
 
 app.Run();

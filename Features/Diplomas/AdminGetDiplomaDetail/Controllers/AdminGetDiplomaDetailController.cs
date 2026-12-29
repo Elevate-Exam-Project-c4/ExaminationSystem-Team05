@@ -16,7 +16,7 @@ namespace exam_system.Features.Diplomas.AdminGetDiplomaDetail.Controllers
         [HttpGet("{DiplimaId}")]
         public async Task<ActionResult<EndpointResponse<AdminGetDiplomaDetailViewModel>>> GetById(Guid DiplimaId)
         {
-            var result = await mediator.Send(new AdminGetDiplomaDetailQuery(DiplimaId));
+            var result = await mediator.Send(new AdminGetDiplomaDetailsQuery(DiplimaId));
             if (!result.Success)
             {
                 return StatusCode(

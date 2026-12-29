@@ -2,7 +2,6 @@
 using exam_system.Features.Diplomas.AdminBrowseDiplomas.Queries;
 using exam_system.Features.Diplomas.AdminCreateDiploma.ViewModels;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.Commands;
-using exam_system.Features.Diplomas.AdminUpdateDiploma.DTOs;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.ViewModels;
 using exam_system.Features.Shared;
 using MediatR;
@@ -18,8 +17,7 @@ namespace exam_system.Features.Diplomas.AdminUpdateDiploma.Controllers
         [HttpPut]
         public async Task<ActionResult<EndpointResponse>> Update(AdminUpdateDiplomaViewModel adminUpdateDiplomaViewModel)
         {
-            var dto = new AdminUpdateDiplomaDTO(adminUpdateDiplomaViewModel.Title,adminUpdateDiplomaViewModel.Description,adminUpdateDiplomaViewModel.DiplomaId);
-            var result = await mediator.Send(new AdminUpdateDiplomaCommand(dto));
+            var result = await mediator.Send(new AdminUpdateDiplomaCommand(adminUpdateDiplomaViewModel.DiplomaId,adminUpdateDiplomaViewModel.Title, adminUpdateDiplomaViewModel.Description));
             if (!result.Success)
             {
                 return StatusCode(

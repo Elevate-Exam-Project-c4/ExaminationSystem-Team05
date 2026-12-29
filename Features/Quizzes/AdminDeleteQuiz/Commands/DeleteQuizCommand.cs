@@ -5,7 +5,7 @@ using System.Data;
 
 namespace exam_system.Features.Quizzes.AdminDeleteQuiz.Commands
 {
-    public record DeleteQuizCommand(Guid id) : IRequest<RequestResponse<bool>>, ITransactionalRequest
+    public record DeleteQuizCommand(Guid Id) : IRequest<RequestResponse<bool>>, ITransactionalRequest
     {
         public IsolationLevel? TransactionIsolationLevel => IsolationLevel.Serializable;
     }

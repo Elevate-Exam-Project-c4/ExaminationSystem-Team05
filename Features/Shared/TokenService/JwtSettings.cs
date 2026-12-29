@@ -1,4 +1,4 @@
-﻿namespace exam_system.Features.Shared.Token
+﻿namespace exam_system.Features.Shared.TokenService
 {
     public class JwtSettings
     {

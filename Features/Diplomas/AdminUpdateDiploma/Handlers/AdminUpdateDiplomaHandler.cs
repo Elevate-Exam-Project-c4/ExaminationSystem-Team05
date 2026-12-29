@@ -11,18 +11,16 @@ namespace exam_system.Features.Diplomas.AdminUpdateDiploma.Handlers
     {
         public async Task<RequestResponse> Handle( AdminUpdateDiplomaCommand request,CancellationToken cancellationToken)
         {
-            var data = request.AdminUpdateDiplomaDTO;
-
-            if (data is null || string.IsNullOrWhiteSpace(data.Title) || data.Title.Trim().Length < 3)
+            if (request is null || string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length < 3)
                 return RequestResponse.Fail(StatusCodes.Status400BadRequest);
 
-            var diploma = await diplomaRepo.GetByIdAsync(data.DiplomaId);
+            var diploma = await diplomaRepo.GetByIdAsync(request.DiplomaId);
 
             if (diploma is null || diploma.IsDeleted)
                 return RequestResponse.Fail(StatusCodes.Status404NotFound);
 
-            diploma.Title = data.Title.Trim();
-            diploma.Description = data.Description?.Trim();
+            diploma.Title = request.Title.Trim();
+            diploma.Description = request.Description?.Trim();
             diploma.UpdatedAt = DateTime.UtcNow;
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
