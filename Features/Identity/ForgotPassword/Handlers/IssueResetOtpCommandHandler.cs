@@ -31,17 +31,14 @@ namespace exam_system.Features.Identity.ForgotPassword.Handlers
             return await unitOfWork.ExecuteInTransactionAsync(async () =>
             {
                 var now = DateTime.UtcNow;
-
                 // invalidate previous unused codes
-                var oldCodes = await otpRepository.GetAll()
+                await otpRepository.GetAll()
                     .Where(o => o.UserId == user.Id && !o.IsUsed && !o.IsDeleted)
-                    .ToListAsync(ct);
+                    .ExecuteUpdateAsync(
+                       s => s.SetProperty(o => o.IsUsed, true)
+                             .SetProperty(o => o.UpdatedAt, DateTime.UtcNow),
+                        ct);
 
-                foreach (var old in oldCodes) {
-                    old.IsUsed = true;
-                    otpRepository.Update(old);
-                }
-                    
 
                 // generate + hash (inside the lambda so a retry gets a matching code)
                 var code = otpService.GenerateCode();

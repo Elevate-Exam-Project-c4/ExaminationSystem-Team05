@@ -3,7 +3,6 @@ using exam_system.Domain.Entities.Identity;
 using exam_system.Persistence.Context;
 using exam_system.Common.Middleware;
 using exam_system.Persistence.DataAccess.Abstraction;
-using exam_system.Persistence.DataAccess.Implementation;
 using FluentValidation;
 using MediatR;
 using System.Reflection;
@@ -19,8 +18,6 @@ builder.Services.AddMemoryCache();
 builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 builder.Services.AddPersistence(builder.Configuration);
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-builder.Services.AddAuthorization();
 builder.Services.AddAuth(builder.Configuration);
 
 var app = builder.Build();
@@ -38,6 +35,9 @@ using (var scope = app.Services.CreateScope())
     await AppDbContextSeed.SeedAdminAsync(unitOfWork, userManager, config);
 }
 
+app.UseForwardedHeaders();   
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -45,14 +45,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
-app.UseForwardedHeaders();
 app.UseRateLimiter();
-
 app.UseAuthentication();
 app.UseAuthorization();
-
-app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.MapControllers();
 
 app.Run();

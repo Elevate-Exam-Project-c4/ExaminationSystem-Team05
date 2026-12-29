@@ -83,8 +83,9 @@ public static class DependencyInjection
 
         //  A request with a valid token but the wrong role returns 403 Forbidden with a consistent error shape
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(Options => {
-                Options.Events = new JwtBearerEvents
+            .AddJwtBearer(options =>
+            {
+                options.Events = new JwtBearerEvents
                 {
                     OnChallenge = async ctx =>
                     {
@@ -126,17 +127,19 @@ public static class DependencyInjection
             });
 
         //  Every protected operation has explicit permissions
-        services.AddAuthorizationBuilder().SetFallbackPolicy(
-                     new AuthorizationPolicyBuilder()
-                    .RequireAuthenticatedUser()
-                    .Build()
-        ).AddPolicy("OnlyAdmin", r => r.RequireRole(AppRoles.Admin))
-         .AddPolicy("OnlyStudent", r => r.RequireRole(AppRoles.Student));
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build())
+            .AddPolicy("OnlyAdmin", r => r.RequireRole(AppRoles.Admin))
+            .AddPolicy("OnlyStudent", r => r.RequireRole(AppRoles.Student));
 
-        // Real client IP behind a reverse proxy. Set ForwardedHeaders:KnownProxy at deployment.
+        // Real client IP and scheme behind a reverse proxy
+        // Set ForwardedHeaders:KnownProxy at deployment
         services.Configure<ForwardedHeadersOptions>(options =>
         {
-            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+            options.ForwardedHeaders =
+                ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
 
             var proxy = configuration["ForwardedHeaders:KnownProxy"];
             if (!string.IsNullOrWhiteSpace(proxy))
